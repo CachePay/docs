@@ -1,0 +1,133 @@
+@startuml class-diagram-types
+title Qersh MVP - Class Diagram (Value Object & Enumerations)
+
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam nodesep 40
+skinparam ranksep 60
+skinparam dpi 150
+skinparam defaultFontName "SansSerif"
+skinparam defaultFontSize 11
+skinparam titleFontSize 16
+skinparam titleFontStyle bold
+skinparam ArrowColor #94A3B8
+skinparam ArrowThickness 1.0
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #0F766E
+  BorderThickness 1.2
+  HeaderBackgroundColor #CCFBF1
+  AttributeFontSize 10
+  StereotypeFontSize 9
+}
+skinparam class<<record>> {
+  BorderColor #B45309
+  HeaderBackgroundColor #FEF3C7
+}
+skinparam legend {
+  BackgroundColor #F8FAFC
+  BorderColor #CBD5E1
+  FontSize 10
+}
+hide empty methods
+hide empty members
+set separator none
+left to right direction
+
+package "Qersh.Domain.Common" #FAFAFA {
+  class Money <<record>> {
+    + Amount : decimal
+    + Currency : string = "EGP"
+    --
+    + {static} Zero(currency : string = "EGP") : Money
+  }
+
+  enum Language {
+    En
+    Ar
+  }
+  enum UserStatus {
+    Active
+    PendingDeletion
+    Deactivated
+  }
+  enum AccountType {
+    BankAccount
+    Card
+    EWallet
+    Cash
+  }
+  enum Institution {
+    None
+    CIB
+    NBE
+    BanqueMisr
+    QNB
+    HSBC
+    AlexBank
+    AAIB
+    BanqueDuCaire
+    InstaPay
+    VodafoneCash
+    OrangeCash
+    EtisalatCash
+    WePay
+    Other
+  }
+  enum CategoryKind {
+    Expense
+    Income
+    Transfer
+  }
+  enum TransactionType {
+    Expense
+    Income
+  }
+  enum IngestionSource {
+    Manual
+    Sms
+    Ocr
+  }
+  enum CategorySource {
+    User
+    VendorRule
+    Default
+  }
+  enum BillingCycle {
+    Monthly
+    Yearly
+  }
+}
+
+package "Qersh.Domain.Entities" #FAFAFA {
+  class User
+  class Account
+  class Category
+  class Budget
+  class Transaction
+  class Receipt
+  class Subscription
+}
+
+User ..> Language
+User ..> UserStatus
+Account ..> AccountType
+Account ..> Institution
+Account ..> Money
+Category ..> CategoryKind
+Budget ..> Money
+Transaction ..> TransactionType
+Transaction ..> IngestionSource
+Transaction ..> CategorySource
+Transaction ..> Money
+Receipt ..> Money
+Subscription ..> BillingCycle
+Subscription ..> Money
+
+legend bottom left
+  Money: exact decimal, stored as numeric(18,4) + currency code. No floating point.
+  Enums stored in the database as text.
+  <b>..></b> dependency (entity uses this type)
+endlegend
+@enduml

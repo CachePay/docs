@@ -1,0 +1,32 @@
+@startuml
+left to right direction
+
+actor "User" as U
+actor "Android SMS Reader" as SMS <<System>>
+actor "AI Service (FastAPI)" as OCR <<System>>
+actor "Device GPS" as GPS <<System>>
+
+rectangle "M2 Transaction Capture (GRAD I MVP)" {
+  usecase "UC8 Log Manual\nExpense" as UC8
+  usecase "UC9 Attach Receipt\nLater" as UC9
+  usecase "UC10 Check & Confirm\nDaily Cash" as UC10
+  usecase "UC11 Adjust Cash\nDiscrepancy" as UC11
+  usecase "UC16 Scan Receipt" as UC16
+  usecase "UC14 Auto-Read Bank /\nWallet SMS" as UC14
+  usecase "UC41 Auto-Categorize\nVendor" as UC41
+  usecase "UC42 Capture Location\nSnapshot" as UC42
+}
+
+U --> UC8
+U --> UC10
+U --> UC16
+UC9 ..> UC8 : <<extend>>
+UC11 ..> UC10 : <<extend>>
+SMS --> UC14
+UC14 ..> UC41 : <<include>>
+UC16 ..> UC41 : <<include>>
+UC41 --> OCR
+UC14 ..> UC42 : <<include>>
+UC16 --> OCR
+UC42 --> GPS
+@enduml

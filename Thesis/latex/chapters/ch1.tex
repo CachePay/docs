@@ -1,0 +1,102 @@
+% Chapter 1 - converted as-is from Thesis.docx
+\chapter{Introduction}
+\label{ch:intro}
+
+\section{Background and Motivation}
+
+Egypt’s financial situation is amid a major shift with financial inclusion on the rise, more people using financial services and the country moving increasingly towards digitalization. The Central Bank of Egypt~\cite{The26} reported that by June 2026 financial inclusion in Egypt had reached 79\% (some 56.4 million people aged 15 and over) with active financial accounts (bank accounts, postal accounts, mobile wallets and pre-paid cards). This is a clear sign of the expansion of financial services and the increasing role of digital financial services in people's lives.
+
+People are increasingly accessing financial services and are therefore engaging in a wider range of financial transactions via a variety of payment methods (cash, bank card, e-wallet etc). The ease of digital payments has also led to questions as to whether they have an impact on consumer spending. Schomburgk, Billi, and Hoffman~\cite{Lac24}, in a meta-analysis of 71 papers found that cashless payment methods are associated with a small but statistically significant increase in spending as compared to cash. This is an important finding in terms of understanding the impact of different payment methods on consumer spending and financial awareness.
+
+So, it's very difficult to keep a clear picture of how you spend your money across several different channels. A lot of people find it very difficult to work out where their money is going and how to manage it. A report/study by Ipsos surveyed 1,020 adults aged 18 and above across Egypt, using computer-assisted personal interviews where Ipsos studied the financial behavior in Egypt. Study results were that 26\% Egyptians reported managing their finances well, 60\% of the respondents said they did plan their finances monthly but just over half of them admitted to going over their budget and only 20\% of the respondents said they saved at all~\cite{Isp24}. That's the gap between what people say they do and what they do.
+
+This all just proves the need for reliable, accessible and easy tools to help with personal financial management solutions that will enable people to track their spending, make sensible financial decisions and build good financial habits. As financial services continue to develop, these solutions need to go beyond simple expense tracking and provide real financial advice, considering the various sources of income, financial commitments and payment methods that people have. In the Egyptian context, supporting local financial practices and language will go a long way to making personal financial management more accessible and relevant. This is the rationale behind the development of an intelligent, user focused financial management and advising application for the Egyptian market.
+
+\section{Problem statement}
+
+Even with financial services being so much more accessible in Egypt these days, getting on top of your own finances is still a real challenge for a lot of people. With money going out through all sorts of channels (bank accounts, cards, e-wallets and cash) it's not always easy to get a clear picture of where your money is. If you're not recording your transactions consistently and keeping them in some kind of order then you're going to find it very difficult to work out what you're spending your money on, how much you have available and to have any real control over your finances at all. Alenzai and Sas~\cite{Ale25} point to the need for personal finance apps to support multiple accounts, transaction management and budgeting.
+
+Another major issue is the difficulty of maintaining financial discipline when it comes to the day-to-day cost of living and your financial obligations. It's one thing to try and plan your spending, quite another to deal with the reality of unforeseen expenses, regular bills and the sheer volume of debt you can end up with. Ipsos~\cite{Isp24} found that 20\% of Egyptians were in debt and of those in debt 47\% cited day to day living costs as the reason for their indebtedness. The sheer number of financial commitments you have to manage (credit card payments, installments, subscriptions etc) can be a real headache, with each one having its own due date, its own fees and its own set of priorities.
+
+Beyond just keeping track of your outgoings and managing your obligations, people may also find it very difficult to get any form of financial advice that takes their individual situation into account. The financial decisions you make are going to be the product of a number of interrelated factors: your income, your spending, your cash flow, your savings and your debt. The challenge is in understanding how all those factors interact with each other and in working out what your priorities should be. The Ipsos study~\cite{Isp24} found that 77\% of Egyptians turn to family for financial advice and just 3\% turn to a financial advisor. That tells you something about the importance of finding accessible sources of financial advice and the fact that you don't necessarily have to go to a professional to get some guidance.
+
+Further complicating the issue of AI in financial management is the fact that the information and advice it provides has to be accurate, transparent and trustworthy. NIST~\cite{NIS24} has identified the generation of inaccurate or misleading information as a key risk with generative AI systems in particular when the output is being used to make decisions. The fundamental issue that this project is attempting to address is therefore the need for a personal financial management system that is accessible and integrated which will enable users to understand their own financial position, manage their liabilities and receive tailored advice all in a transparent, reliable and user-controlled way.
+
+\section{Project Aim and Objectives}
+
+The primary objective of this project is the development of an AI-powered personal finance management mobile app for the Egyptian market. The app is designed to give individuals simple, accessible and reliable means of tracking their finances, understanding their spending, managing their debt and making better financial decisions in general. It's all about providing a means of personal financial management that is convenient, structured and relevant to the user's actual financial situation. The app will combine financial tracking with personalized AI powered advice and guidance. To achieve this aim, the project focuses on the following objectives:
+
+\begin{enumerate}
+  \item Centralized financial tracking: create a single platform whereby users can manage their financial information from all of their different sources (bank accounts, cards, e-wallets, cash) whilst still having each source individually organized.
+  \item Flexible transaction recording: allow for a range of ways to record transactions (manual entry, SMS, voice recording, receipt upload) so that expense tracking is as easy and accessible as possible.
+  \item Budgeting and financial awareness: allow the user to track and categorize their spending, spot spending patterns, create budgets and set saving targets so they can get a better understanding of where their money is going.
+  \item Debt and financial obligation management: help users to track credit card payments, instalments, subscriptions and all other forms of recurring financial obligation by keeping a record of due dates, monitoring any associated fees and interest, sending out payment reminders and helping with the prioritization of repayments.
+  \item Personalized AI financial guidance: incorporate an AI financial advisor which analyzes the certain financial situation of the user to provide users with personalized insights and recommendations around spending, budgeting, saving, whether a purchase is affordable and debt management. A user of course remains in full control of their finances and any changes to any plans that are suggested by the AI.
+  \item Household financial management: support for optional linked accounts for partners and children so that households can manage their shared financial information, monitor allowances and savings goals and so on, all with the appropriate privacy controls and user permissions in place.
+  \item Accessibility and localization: build an accessible app that takes into account the Egyptian financial landscape, supports local payment methods and local language preferences and is easy for users of all levels of financial knowledge and technical ability to use.
+\end{enumerate}
+
+\section{Proposed Solution Overview}
+
+To deal with the issues raised in the previous sections, \appname{} proposes, an AI driven personal finance management mobile app for the Egyptian market. \appname{} is designed to be a simple, modern and centralized platform to help users manage their money, understand how they are spending it and make better financial decisions. It's not just about tracking your expenses, it's about combining expense tracking, budgeting, debt management and AI driven personal guidance into one app.
+
+\appname{} is built around the different ways in which money moves in the Egyptian financial environment. It enables you to keep track of your money across all the different sources that it might be in, be that bank accounts, credit/debit cards, e-wallets or cash. You can keep separate records for each of these. There are a number of ways of recording transactions to make it as easy as possible to do so. You can manually enter transactions, record them via SMS, record them via voice, or upload a receipt. The idea is to make it as easy as possible to record your day-to-day spending and to give you a much clearer picture of your overall financial situation.
+
+In addition to tracking your income and your outgoings \appname{} is very much focused on debt and your other recurring financial obligations. It will track your credit card payments, your instalments, your subscriptions and all your other financial commitments (due dates, grace periods, interest, fees etc). It will take your income, your available cash and your commitments into account to work out which of those payments it should be prioritizing and will create a clear repayment schedule. It will also have reminders to ensure you're always aware of when your various obligations are due.
+
+The app also provides a household financial management capability via optional linked accounts. One user can invite a partner or a child into a shared household environment in which they can all take part in the financial management of the household, with each user retaining control over their own information. Partners can choose to share or not share their financial information via optional permissions, and children will be given a simplified, gamified interface which is focused on their allowance and savings. Privacy is of course a key issue, and information is only shared as per the user's permissions, with the ability to unlink accounts at any time.
+
+At the heart of \appname{} is an integrated AI financial advisor which takes the user's own financial data (spending, budgets, savings targets, income, debts etc) and uses that to provide tailored insights and recommendations. The aim is to help the user spot areas of overspending, assess whether a particular purchase is affordable, help them to build a savings plan and work out what their financial priorities should be. It's not an AI that will make financial decisions for you. It's an advisory tool which will provide you with recommendations and will only make any changes to your budget or financial plan with your explicit permission.
+
+\appname{} is all about making personal finance management more accessible and structured. It's designed to take into account local payment habits, language and the individual's own financial situation so that you're not just simply keeping a record of your spending. The idea is to move on from that to actually having a better understanding of your finances and making better financial decisions as a result.
+
+\section{Project Scope and Limitations}
+
+This section outlines the users, the functional scope and the limitations of \appname{}. The project is focused on building a financial management application for the Egyptian market. The main goals are to make financial management accessible, increase awareness and provide AI-assisted support for better financial decisions.
+
+\subsection{Target Users}
+
+\appname{} is built to serve types of users with different financial needs and responsibilities. The main groups who will use the application are:
+
+Primary Account Holders: These are individuals who want a smart and easy way to track their income, expenses and financial obligations across different payment methods. This includes people who receive salaries, allowances or other income and want to understand their spending habits. They can manage budgets track their money and get personalized tips.
+
+Partners: This group includes couples who want to manage household finances while still keeping their personal privacy. The app allows partners to share information if they choose to. This sharing is optional. Users control who can see what information with permissions set to keep data private.
+
+Children (Invited Sub-Accounts): Younger users can join through an account linked to a parent or guardian. They get a fun game-like interface designed to help them manage their allowance, save money and work toward small financial goals. Parents can monitor what their children do with their money and get alerts if they go over spending limits.
+
+\subsection{Project Scope}
+
+The scope of \appname{} includes creating an application that brings together transaction tracking, budgeting tools, financial obligation tracking, household account features and AI-driven financial advice.
+
+The app supports managing more than one financial source. Users can track money from bank accounts, credit or debit cards, digital wallets or even physical cash. All of this information is kept separate. Users can see their overall financial picture in one place. \appname{} does not connect directly to banks. Instead, users enter their data manually or use tools like SMS scanning, voice input and receipt uploads to record transactions. This way users can organize their finances across payment methods without needing direct access to their bank accounts.
+
+The app also includes features like categorizing expenses, setting budgets, tracking savings goals and keeping track of obligations such as credit card bills, installment payments and recurring subscriptions. These tools help users keep track of what they owe when payments are due and how to plan their spending. The system can also help users prioritize their responsibilities by looking at due dates, interest rates, fees and available funds.
+
+A key part of the project is the AI-powered advisor. This feature uses the user’s data to give personalized suggestions on spending, saving, budgeting and debt management. The advisor does not make decisions for the user. It only offers guidance. Any changes to budgets or financial plans must be approved by the user.
+
+The app also supports household accounts linking with access levels for primary users, partners and children. This allows families to manage money together while giving each person control over what they share. Users can disconnect accounts or change permissions at any time.
+
+\appname{} is not meant to handle payments. It does not transfer money, process payments or offer loans. Its focus is on tracking, planning and advising.
+
+\subsection{Project Limitations}
+
+Even though \appname{} aims to give financial management experience there are some limits that need to be understood.
+
+First the accuracy of the data depends on how complete and correct the user inputs are. If transactions are missing, entered incorrectly or outdated the app’s balance, budget and summary reports may be wrong. Automated tools like SMS reading, voice recognition and receipt scanning can also struggle with information that's incomplete, unclear or not properly formatted.
+
+Second the AI-powered advisor is meant to support users and not replace financial advice. Its recommendations are based on the data within the app. It cannot consider every factor, such as unexpected life events or market changes. So, users should treat the advice as suggestions, not decisions. Any changes to budgets or plans must be approved by the user.
+
+Third, \appname{} does not connect directly to banks or financial institutions. That means the app cannot get real-time account balances automatically sync transactions or verify that its data matches what the bank has. The accuracy of the picture in the app depends entirely on what the user enters and what is successfully recorded. Discrepancies may happen if transactions are missed, mis recorded or not updated.
+
+Finally, \appname{} is being developed as a graduation project with time and resources. Evaluation will focus on how the app functions, how reliable it is and how easy it is to use. It will not measure long-term changes in users’ behavior or improvements in their financial health.
+
+\section{Thesis Organization}
+
+This thesis has seven chapters. Each chapter looks at a part of how \appname{} was made and tested. \appname{} is a personal financial management app made for people in Egypt.
+
+Chapter 1 is the introduction. It explains why this project started and what problems people face with financial management. It also lays out what the project aims to do and what it will try to achieve the solution. It also proposes the limits of the work and the scope of the study.
+
+Chapter 2 looks at related work. We review personal financial management apps and research on tracking money, budgeting, debt and AI help. It will talk about how these apps work, their strengths and weaknesses and what ideas they give us for designing \appname{}.
+
+Chapter 3 covers system analysis and requirements. It breaks down the functions and nonfunctional needs for \appname{}. We list user roles, what the system must do and how users will interact. We set the rules that let \appname{} track money, budget manage debt run household accounts and give AI advice. Chapter 4 dives into the AI core engine. It describes how the AI parts of \appname{} were designed and built, shows the methods used to read data and produce personal insights, spot spending habits and help users make good choices. It also explains how we plan to keep the AI advice reliable and clear. Chapter 5 shows the design and how we built \appname{}. It explains the parts of the system, the database layout, the look of the user interface and how the financial tools connect with the AI engine. Chapter 6 explains how we tested \appname{} and what we learned. We describe the testing methods. How we checked the app’s function, reliability and ease of use. We present the test results, for recording transactions, budgeting, household accounts and AI tips, analyzing the data to see how well \appname{} meets the project goals and needs. Chapter 7 wraps up the project, summarizes what we achieved, how well the goals were met and what limits we found during building and testing.
+

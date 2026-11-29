@@ -1,0 +1,15 @@
+@startuml
+left to right direction
+
+actor "User" as U
+
+rectangle "M5 Subscriptions (GRAD I MVP)" {
+  usecase "UC18 View & Manage\nSubscriptions" as UC18
+  usecase "Log Subscription\nManually" as S1
+  usecase "Mark Subscription\nas Paid" as S2
+}
+
+U --> UC18
+UC18 ..> S1 : <<include>>
+S2 ..> UC18 : <<extend>>
+@enduml

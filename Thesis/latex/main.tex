@@ -12,8 +12,12 @@
 
 % ---------- content ----------
 \usepackage{graphicx}
-\graphicspath{{figures/}}
-\usepackage{booktabs,array,tabularx,xltabular,makecell}
+\usepackage{float,placeins}
+\makeatletter   % pages holding only floats: stack from the top, no stretched gaps
+\setlength\@fptop{0pt}\setlength\@fpsep{24pt plus 4pt}\setlength\@fpbot{0pt plus 1fil}
+\makeatother
+\graphicspath{{figures/}{../../Diagrams/}}   % diagrams used straight from docs/Diagrams
+\usepackage{booktabs,array,tabularx,xltabular,makecell,amssymb}
 \usepackage{enumitem}
 \setlist{itemsep=2pt,topsep=4pt}
 \usepackage[hidelinks]{hyperref}
@@ -39,7 +43,7 @@
 \begingroup
 \singlespacing          % keep each list on as few pages as possible
 \tableofcontents
-% \listoffigures        % enable once Ch3 adds the first figure (empty page until then)
+\listoffigures
 \listoftables
 \endgroup
 
@@ -48,12 +52,18 @@
 \pagenumbering{arabic}
 \input{chapters/ch1}
 \input{chapters/ch2}
-% \input{chapters/ch3}  % System Analysis
+\input{chapters/ch3}
 % \input{chapters/ch4}  % AI Core Engine
 % \input{chapters/ch5}  % System Design
 % \input{chapters/ch6}  % Results
 % \input{chapters/ch7}  % Conclusion
 
 \printbibliography[heading=bibintoc,title={References}]
+
+% ---------- appendices (template letters A-H) ----------
+\appendix
+\titleformat{\chapter}[hang]{\normalfont\LARGE\bfseries}{Appendix \thechapter:}{0.5em}{}
+\setcounter{chapter}{3}   % next is D
+\input{chapters/appendixD}
 
 \end{document}

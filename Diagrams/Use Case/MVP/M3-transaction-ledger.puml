@@ -1,0 +1,17 @@
+@startuml
+left to right direction
+
+actor "User" as U
+
+rectangle "M3 Transaction Ledger (GRAD I MVP)" {
+  usecase "UC12 Search & Filter\nTransactions" as UC12
+  usecase "Filter by Date Range" as F1
+  usecase "Filter by Amount Range" as F2
+  usecase "Search by Vendor Keyword" as F3
+}
+
+U --> UC12
+F1 ..> UC12 : <<extend>>
+F2 ..> UC12 : <<extend>>
+F3 ..> UC12 : <<extend>>
+@enduml

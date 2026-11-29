@@ -1,0 +1,426 @@
+% Chapter 3 - System Analysis (GRAD I MVP). Drafted from docs/User Stories.md,
+% docs/use-case-mapping.md, docs/Diagrams and the Qersh.Domain model.
+
+% Compact "fully dressed" use case table:
+% {id}{name}{actors}{precondition}{main-flow \item list}{alternative flows}{outcome}
+\newcommand{\usecase}[7]{%
+\begin{table}[H]
+\centering\small
+\caption{#1 -- #2}\label{tab:#1}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\bfseries}p{2.7cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Actor(s) & #3 \\ \midrule
+Precondition & #4 \\ \midrule
+Main flow & \begin{minipage}[t]{\linewidth}\strut\vspace*{-\baselineskip}\begin{enumerate}[nosep,leftmargin=*,label=\arabic*.]#5\end{enumerate}\end{minipage} \\ \midrule
+Alternative / failure flows & #6 \\ \midrule
+Outcome & #7 \\
+\bottomrule
+\end{tabularx}
+\end{table}}
+
+\chapter{System Analysis}
+\label{ch:analysis}
+
+This chapter analyses the part of \appname{} that is delivered in GRAD~I. Chapters~\ref{ch:intro} and~\ref{ch:related} describe the complete planned system. To match the GRAD~I expectation of a working minimum viable product (MVP), the analysis below is limited to the features that are implemented in this phase:
+
+\begin{itemize}
+  \item \textbf{Authentication:} sign-up, login, email verification with a one-time code, and password recovery.
+  \item \textbf{Transaction capture:} manual and cash entry, automatic reading of bank and e-wallet SMS messages, receipt scanning (OCR), automatic vendor categorization, and a location snapshot for each transaction.
+  \item \textbf{Transaction ledger:} a transaction list that can be searched and filtered by amount and date.
+  \item \textbf{Budget categories:} user-editable spending categories with salary-cycle budgets.
+  \item \textbf{Subscription tracking:} manual logging of subscriptions with their monthly and yearly costs and next due date.
+\end{itemize}
+
+The remaining features of the planned system are scheduled for GRAD~II: household roles (partner and child accounts), savings goals, the smart notification engine, financial reports, card debt and installment tracking, voice-note entry, bank statement import, automatic subscription detection, and the multi-agent AI financial advisor. They are not analysed further in this chapter.
+
+% ------------------------------------------------------------------
+\section{User Roles}
+\label{sec:roles}
+
+Because household accounts are planned for GRAD~II, the GRAD~I MVP has two human roles. Every registered person uses the same \emph{User} role; the Partner and Kid roles described in Chapter~\ref{ch:intro} will be added on top of it in GRAD~II.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Human user roles in the GRAD I MVP}
+\label{tab:roles}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Role} & \textbf{What the role needs to do} & \textbf{What the role can access} \\
+\midrule
+Guest & Create an account, verify the email address, log in, and recover a forgotten password. & Only the registration, login, email verification and password recovery screens. No financial data. \\
+\midrule
+User & Record and review income and expenses across bank accounts, cards, e-wallets and physical cash; keep categories and budgets up to date; track recurring subscriptions. & Only the user's own accounts, transactions, receipts, categories, budgets and subscriptions. Every request is scoped to the signed-in user. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Four external systems also take part in the MVP use cases as secondary actors. They do not log in or own data; they supply or process information on the user's behalf.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{External system actors in the GRAD I MVP}
+\label{tab:system-actors}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{System actor} & \textbf{Responsibility} \\
+\midrule
+Android SMS Reader & Delivers incoming bank and e-wallet SMS messages to the mobile app. Messages are parsed on the device; only the extracted transaction data is sent to the backend and the raw text is never stored. \\
+\midrule
+OCR Service & A separate Python (FastAPI) service that reads a receipt photo and returns the merchant name, total and date. Receipt images are stored in Cloudflare R2. \\
+\midrule
+Device GPS & Provides the current coordinates when a transaction is recorded, so that the transaction can be shown on a map. \\
+\midrule
+Email Service & Sends the one-time codes used for email verification and password recovery. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ------------------------------------------------------------------
+\section{System Features and Modules}
+\label{sec:modules}
+
+The MVP is organized into five modules. The same module names are used in the diagrams of this chapter, in the user interface designs, and in the implementation.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{GRAD I MVP modules and their use cases}
+\label{tab:modules}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.2cm}@{}}
+\toprule
+\textbf{Module} & \textbf{Purpose} & \textbf{Use cases} \\
+\midrule
+M1 Account \& Authentication & Lets a guest create a verified account, sign in, and recover access to it. & UC1, UC38, UC39, UC5 \\
+\midrule
+M2 Transaction Capture & Records transactions from manual and cash entry, bank and e-wallet SMS messages, and scanned receipts. Assigns a category from vendor rules and attaches a location snapshot. Keeps the physical cash wallet in step with ATM withdrawals and cash checks. & UC8, UC9, UC10, UC11, UC14, UC16, UC41, UC42 \\
+\midrule
+M3 Transaction Ledger & Lists the user's transactions and finds specific ones by date range, amount range and vendor keyword. & UC12 \\
+\midrule
+M4 Categories \& Budgets & Lets the user rename, recolour, add and archive spending categories and set a spending limit per category that resets on the user's salary day. & UC40, UC17 \\
+\midrule
+M5 Subscriptions & Keeps a manual list of recurring subscriptions with their monthly and yearly cost and next due date. & UC18 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Table~\ref{tab:role-feature} shows which role uses each module. System actors are included where they take part in a module's use cases.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Role--feature matrix (\checkmark{} = uses the module)}
+\label{tab:role-feature}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X*{6}{>{\centering\arraybackslash}p{1.45cm}}@{}}
+\toprule
+\textbf{Module} & \textbf{Guest} & \textbf{User} & \textbf{SMS Reader} & \textbf{OCR Service} & \textbf{Device GPS} & \textbf{Email Service} \\
+\midrule
+M1 Account \& Authentication & \checkmark & & & & & \checkmark \\
+M2 Transaction Capture & & \checkmark & \checkmark & \checkmark & \checkmark & \\
+M3 Transaction Ledger & & \checkmark & & & & \\
+M4 Categories \& Budgets & & \checkmark & & & & \\
+M5 Subscriptions & & \checkmark & & & & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ------------------------------------------------------------------
+\FloatBarrier
+\section{User Scenarios for Each Role}
+\label{sec:scenarios}
+
+This section describes the main scenarios of each role as compact use case descriptions. Use case numbers UC1 to UC37 are kept from the project's use case catalogue so that each scenario can be traced back to its user story. The use cases added for the MVP are numbered from UC38.
+
+\subsection{Guest Scenarios}
+
+\usecase{UC1}{Register Account}
+{Guest}
+{The guest has installed the app and is not signed in.}
+{\item The guest enters first name, last name, email address and password.
+ \item The system checks that the email address is not already registered and that the password meets the complexity rules.
+ \item The system creates the account and copies the default categories (and an empty cash wallet) for the new user.
+ \item The system starts email verification (UC39).}
+{\textit{Email already registered:} the system does not create an account and shows an error with links to log in or recover the password.\newline
+ \textit{Invalid input:} the system highlights the invalid fields.}
+{A new, unverified account exists and a verification code has been sent.}
+
+\usecase{UC39}{Verify Email (One-Time Code)}
+{Guest; Email Service}
+{An account has been created but its email address is not yet verified.}
+{\item The system sends a one-time code to the registered email address through the Email Service.
+ \item The guest enters the code in the app.
+ \item The system checks the code and marks the email address as verified.}
+{\textit{Wrong or expired code:} the system rejects it and offers to send a new code.}
+{The email address is verified and the guest can log in.}
+
+\usecase{UC38}{Log In}
+{Guest}
+{The guest has a verified account.}
+{\item The guest enters email address and password.
+ \item The system checks the credentials.
+ \item The system starts a session and opens the home screen, showing the bank/card balances and the cash wallet balance.}
+{\textit{Wrong email or password:} the system shows an error and a ``Forgot password?'' link.\newline
+ \textit{Email not verified:} the system asks the guest to complete UC39.}
+{The guest is signed in and acts as a User.}
+
+\usecase{UC5}{Reset / Recover Password}
+{Guest; Email Service}
+{The guest has an account but has forgotten the password.}
+{\item The guest selects ``Forgot password?'' and enters the email address.
+ \item If the account exists, the system sends a time-limited one-time code through the Email Service. The response is the same either way, so the screen does not reveal whether an account exists.
+ \item The guest enters the code and a new password.
+ \item The system checks the code and stores the new password.}
+{\textit{Invalid or expired code:} the system rejects the change and offers to send a fresh code.}
+{The password is changed and the guest can log in with it.}
+
+\subsection{User Scenarios}
+
+\usecase{UC8}{Log Manual Expense}
+{User}
+{The user is signed in.}
+{\item The user enters the amount, date, category, vendor (optional) and the account used: bank, card, e-wallet or cash.
+ \item Optionally, the user switches on ``Add receipt later''.
+ \item The system validates the input, saves the transaction, and updates the balance of the chosen account (an expense paid in cash reduces the cash wallet).
+ \item The transaction appears in the ledger, with a ``Pending Receipt'' badge if the receipt was deferred.}
+{\textit{Invalid input} (amount not above zero, missing category): the system highlights the fields and saves nothing.}
+{The expense is recorded and counted against the category's budget.}
+
+\usecase{UC9}{Attach Receipt Later (extends UC8)}
+{User; OCR Service}
+{A transaction carries the ``Pending Receipt'' badge.}
+{\item The user opens the transaction and selects ``Attach receipt''.
+ \item The user takes or chooses a photo of the receipt.
+ \item The image is stored and the OCR Service reads the merchant and total.
+ \item The system links the receipt to the transaction and removes the badge.}
+{\textit{Image cannot be read:} the image is still attached and the user keeps the existing transaction details.}
+{The transaction has its receipt and no longer shows the badge.}
+
+\usecase{UC10}{Check \& Confirm Daily Cash}
+{User}
+{The user has enabled the optional end-of-day cash check.}
+{\item At the end of the day the app asks whether the physical cash matches the cash wallet balance.
+ \item The user selects ``Confirm balance''.
+ \item The system records that today's cash has been checked.}
+{\textit{Cash does not match:} the user chooses ``Quick adjust'' and continues with UC11.}
+{The cash wallet is confirmed as matching the money in the user's pocket.}
+
+\usecase{UC11}{Adjust Cash Discrepancy (extends UC10)}
+{User}
+{The user is viewing the cash wallet.}
+{\item The user selects ``Adjust cash balance'' and enters the cash actually in hand.
+ \item The system calculates the difference from the recorded balance.
+ \item After the user confirms, the system records a balancing transaction in the ``Cash Discrepancy'' category and sets the cash wallet to the entered amount.}
+{\textit{No difference:} nothing is recorded.}
+{The cash wallet balance matches reality and the difference is visible in the ledger.}
+
+\usecase{UC14}{Auto-Read Bank / Wallet SMS}
+{Android SMS Reader (primary); User; Device GPS}
+{The user has granted SMS permission on an Android device.}
+{\item A transaction SMS arrives from a supported Egyptian bank or e-wallet, in Arabic or English.
+ \item On the device, the app extracts the amount, transaction type, date and time, vendor, and the last four digits of the card or account.
+ \item The app matches the institution and last four digits to one of the user's accounts and captures a location snapshot (UC42).
+ \item The backend checks that the same SMS has not already been recorded, assigns a category (UC41), saves the transaction, and updates the account balance.
+ \item For an ATM withdrawal, the system records an expense on the bank account and a matching income on the cash wallet, linked as one transfer.}
+{\textit{Sender is not a supported bank or wallet:} the message is ignored.\newline
+ \textit{Duplicate SMS:} the transaction is not recorded twice.\newline
+ \textit{No matching account:} a new account is created for that institution and card.}
+{The transaction appears in the ledger without manual typing, and the raw SMS text is never stored.}
+
+\usecase{UC16}{Scan Receipt}
+{User; OCR Service}
+{The user is signed in.}
+{\item The user takes a photo of an Arabic or English receipt.
+ \item The image is stored in Cloudflare R2 and sent to the OCR Service, which returns the merchant name, total and date.
+ \item The app shows the extracted values for review.
+ \item The user corrects the values if needed and saves.
+ \item The system validates the amounts, saves the transaction with its receipt, and assigns a category (UC41) unless the user chose one.}
+{\textit{Receipt cannot be read:} the user fills in the fields manually and the image is still attached.}
+{A reviewed transaction with its receipt image is recorded.}
+
+\usecase{UC41}{Auto-Categorize Vendor}
+{System (no direct actor)}
+{A transaction is being saved without a category chosen by the user.}
+{\item The system normalizes the vendor name.
+ \item It looks for a matching vendor rule, checking rules the user has taught it before the default rules.
+ \item The matching rule's category is assigned and marked as chosen by a vendor rule.}
+{\textit{No rule matches:} the transaction gets the default category.\newline
+ \textit{User changes the category later:} the system learns a user rule for that vendor.}
+{The transaction has a category without manual work, and corrections improve later results.}
+
+\usecase{UC42}{Capture Location Snapshot}
+{Device GPS}
+{Location permission is granted.}
+{\item When a transaction is recorded from an SMS, the app reads the current GPS coordinates.
+ \item The coordinates (and an address, if one can be found) are stored with the transaction.
+ \item The transaction details screen shows the place on a mini-map.}
+{\textit{Permission denied or no fix:} the transaction is saved without a location.}
+{The user can identify unclear vendor names such as ``POS POS'' by where the purchase happened.}
+
+\usecase{UC12}{Search \& Filter Transactions}
+{User}
+{The user has recorded transactions.}
+{\item The user opens the transaction list.
+ \item The user sets any combination of date range, minimum and maximum amount, and vendor keyword.
+ \item The system returns only the user's own transactions that match all criteria, newest first.}
+{\textit{No matches:} the system shows an empty state with a one-tap ``Reset filters'' action.}
+{The user finds the transactions they were looking for.}
+
+\usecase{UC40}{Manage Categories}
+{User}
+{The user is signed in. Default categories were copied to the user at registration.}
+{\item The user opens the category list.
+ \item The user adds a category or edits an existing one (English and Arabic name, icon, colour, expense/income type).
+ \item The system saves the change.}
+{\textit{Archive a category:} it is hidden from new transactions but kept for history.\newline
+ \textit{System category} (for example ``Cash Discrepancy''): it can be edited but not deleted.}
+{Categories match how the user thinks about their spending.}
+
+\usecase{UC17}{Set Up Salary-Cycle Budget}
+{User}
+{The category to budget exists (UC40).}
+{\item The user selects a category and enters a spending limit.
+ \item The user chooses the day the budget resets (the salary day, for example the 25th) and the warning threshold (80\% by default).
+ \item The system saves the budget and shows how much of the limit has been used in the current cycle.}
+{\textit{Limit not above zero or reset day outside 1--28:} the system rejects the input.\newline
+ \textit{Category already has a budget:} the existing budget is edited instead.}
+{Spending in the category is measured against the limit within the user's own salary cycle.}
+
+\usecase{UC18}{View \& Manage Subscriptions}
+{User}
+{The user is signed in.}
+{\item The user adds a subscription with its name, amount, billing cycle (monthly or yearly) and next due date, and optionally its category and the card it is billed to.
+ \item The system lists the subscriptions with each one's monthly and yearly cost and next due date.
+ \item When a subscription is paid, the user selects ``Mark as paid''. The system records the expense, linked to the subscription, and moves the next due date forward by one cycle. Any other transaction linked to the subscription does the same.}
+{\textit{Subscription stopped:} the user marks it inactive and it no longer counts in the totals.}
+{The user sees what their subscriptions cost per month and per year and what is due next.}
+
+% ------------------------------------------------------------------
+\FloatBarrier
+\section{Use Cases and Supporting Diagrams}
+\label{sec:diagrams}
+
+\subsection{Use Case Diagrams}
+
+One use case diagram is drawn per module. Each diagram shows the module's use cases, the roles and system actors involved, and the \textless\textless include\textgreater\textgreater{} and \textless\textless extend\textgreater\textgreater{} relationships between use cases. The per-story use case diagrams on which these are based are collected in Appendix~\ref{app:diagrams}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{Use Case/MVP/M1-account-authentication}
+\caption{Use case diagram -- M1 Account \& Authentication}
+\label{fig:uc-m1}
+\end{figure}
+
+Figure~\ref{fig:uc-m1} shows that a guest can register, log in, or recover a password. Registration always includes email verification, and both verification and recovery rely on the Email Service.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{Use Case/MVP/M2-transaction-capture}
+\caption{Use case diagram -- M2 Transaction Capture}
+\label{fig:uc-m2}
+\end{figure}
+
+Figure~\ref{fig:uc-m2} shows the three ways a transaction enters the system: manual entry by the user, a scanned receipt read by the OCR Service, and an SMS delivered by the Android SMS Reader. Reading an SMS always includes vendor categorization and a location snapshot. Attaching a receipt later and adjusting a cash discrepancy are optional extensions of manual entry and the daily cash check.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{Use Case/MVP/M3-transaction-ledger}
+\caption{Use case diagram -- M3 Transaction Ledger}
+\label{fig:uc-m3}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{Use Case/MVP/M4-categories-budgets}
+\caption{Use case diagram -- M4 Categories \& Budgets}
+\label{fig:uc-m4}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{Use Case/MVP/M5-subscriptions}
+\caption{Use case diagram -- M5 Subscriptions}
+\label{fig:uc-m5}
+\end{figure}
+
+In Figure~\ref{fig:uc-m3}, filtering by date range, amount range and vendor keyword are optional extensions of searching the ledger and can be combined. Figures~\ref{fig:uc-m4} and~\ref{fig:uc-m5} show that a salary-cycle budget always belongs to a category, and that marking a subscription as paid extends managing the subscription list.
+
+\subsection{Sequence Diagrams}
+
+The sequence diagrams below show how the mobile app, the backend server and the database interact in the main MVP flows. Detailed versions of the first five are included in Appendix~\ref{app:diagrams}.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.4\textheight,keepaspectratio]{Sequence/1/Login-simple}
+\caption{Sequence diagram -- Log In (UC38)}
+\label{fig:seq-login}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.4\textheight,keepaspectratio]{Sequence/1/1.1-simple}
+\caption{Sequence diagram -- Register Account (UC1)}
+\label{fig:seq-register}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.4\textheight,keepaspectratio]{Sequence/2/2.1-simple}
+\caption{Sequence diagram -- Log Manual Expense and Attach Receipt Later (UC8, UC9)}
+\label{fig:seq-manual}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.4\textheight,keepaspectratio]{Sequence/2/2.6-simple}
+\caption{Sequence diagram -- Auto-Read Bank / Wallet SMS (UC14)}
+\label{fig:seq-sms}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.4\textheight,keepaspectratio]{Sequence/2/2.9-simple}
+\caption{Sequence diagram -- Scan Receipt (UC16)}
+\label{fig:seq-ocr}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.4\textheight,keepaspectratio]{Sequence/MVP/reset-password-simple}
+\caption{Sequence diagram -- Reset / Recover Password (UC5)}
+\label{fig:seq-reset}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.4\textheight,keepaspectratio]{Sequence/MVP/search-filter-simple}
+\caption{Sequence diagram -- Search \& Filter Transactions (UC12)}
+\label{fig:seq-search}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.4\textheight,keepaspectratio]{Sequence/MVP/manage-subscription-simple}
+\caption{Sequence diagram -- View \& Manage Subscriptions (UC18)}
+\label{fig:seq-subs}
+\end{figure}
+
+\FloatBarrier
+
+\subsection{Class Diagram}
+
+Figure~\ref{fig:class} shows the domain classes of the MVP and their associations. Every class belongs to a user, and each transaction is held by one account and classified by one category. A transaction may be tagged with a location, may pay a subscription, and may have one receipt; the receipt cannot exist without its transaction (composition). Budgets are limited to one per category, and vendor rules point to the category they assign. Rules live in the application services and validators rather than in the classes.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{Class/class-diagram}
+\caption{Class diagram -- domain entities}
+\label{fig:class}
+\end{figure}
+
+Figure~\ref{fig:class-types} shows the \texttt{Money} value object and the enumerations used by the entities. All amounts use \texttt{Money}, which holds an exact decimal value and a currency code (EGP by default), so that no floating-point arithmetic is used for money.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth,height=0.75\textheight,keepaspectratio]{Class/class-diagram-types}
+\caption{Class diagram -- value object and enumerations}
+\label{fig:class-types}
+\end{figure}
+
+The database schema derived from these classes is presented in Chapter~5.

@@ -51,6 +51,7 @@ package "Qersh.Domain.Common" {
   enum CategorySource <<enumeration>> {
     User
     VendorRule
+    Ai
     Default
   }
   enum Institution <<enumeration>> {
@@ -85,7 +86,7 @@ AccountType -[hidden]right- IngestionSource
 
 legend bottom left
   |= Type |= Used by (property) |
-  | Money | Account.Balance, Budget.Limit, Transaction.Amount, Receipt.Total, Subscription.Amount |
+  | Money | Account.Balance, Budget.Limit, Transaction.Amount, Receipt.Total, ReceiptItem.LineTotal, Subscription.Amount |
   | Language | User.PreferredLanguage |
   | UserStatus | User.Status |
   | AccountType | Account.Type |
@@ -93,7 +94,7 @@ legend bottom left
   | CategoryKind | Category.Kind |
   | TransactionType | Transaction.Type |
   | IngestionSource | Transaction.Source |
-  | CategorySource | Transaction.CategorySource |
+  | CategorySource | Transaction.CategorySource, ReceiptItem.CategorySource |
   | BillingCycle | Subscription.Cycle |
   Money: exact decimal, stored as numeric(18,4) + currency code. No floating point.
   Enumerations are stored in the database as text.

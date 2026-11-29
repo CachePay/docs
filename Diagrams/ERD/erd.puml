@@ -70,6 +70,7 @@ entity "Transactions" as transactions {
   * FK(CategoryId) : uuid
   FK(LocationId) : uuid
   FK(SubscriptionId) : uuid
+  FK(ReceiptId) : uuid
   * Type : text
   * Amount_Amount : numeric(18,4)
   * Amount_Currency : char(3)
@@ -94,12 +95,24 @@ entity "Locations" as locations {
 entity "Receipts" as receipts {
   PK(Id) : uuid
   --
-  * FK(TransactionId) : uuid <<UK>>
+  * FK(UserId) : uuid
   * ImageKey : varchar
   Merchant : varchar
   Total_Amount : numeric(18,4)
   Total_Currency : char(3)
   * ScannedAtUtc : timestamptz
+}
+
+entity "ReceiptItems" as items {
+  PK(Id) : uuid
+  --
+  * FK(ReceiptId) : uuid
+  * Name : varchar
+  * Quantity : numeric(18,4)
+  * LineTotal_Amount : numeric(18,4)
+  * LineTotal_Currency : char(3)
+  FK(CategoryId) : uuid
+  * CategorySource : text
 }
 
 entity "VendorRules" as rules {
@@ -142,12 +155,16 @@ categories |o--o{ subs : groups
 accounts |o--o{ subs : bills
 
 transactions }o--o| subs : pays
-transactions ||--o| receipts : proved by
+transactions }o--o| receipts : split from
+receipts ||--o{ items : lists
+users ||--o{ receipts : scans
+categories |o--o{ items : classifies
 transactions }o--o| locations : tagged at
 
 legend bottom left
   <b><u>Id</u></b> primary key    <i>Id</i> foreign key    <b>*</b> NOT NULL    <<UK>> unique
   Money = <i>_Amount</i> numeric(18,4) + <i>_Currency</i> (default EGP). Enums stored as text.
   UK pairs: Budgets (UserId, CategoryId), Transactions (UserId, SourceHash).
+  A scanned receipt yields one transaction per item category. CategorySource: User | VendorRule | Ai | Default.
 endlegend
 @enduml

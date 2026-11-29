@@ -66,6 +66,7 @@ package "Qersh.Domain.Entities" {
     + TransferPairId : Guid?
     + LocationId : Guid?
     + SubscriptionId : Guid?
+    + ReceiptId : Guid?
     + IsPendingReceipt : bool
   }
 
@@ -78,11 +79,21 @@ package "Qersh.Domain.Entities" {
 
   class Receipt {
     + Id : Guid
-    + TransactionId : Guid
+    + UserId : Guid
     + ImageKey : string
     + Merchant : string?
     + Total : Money?
     + ScannedAtUtc : DateTime
+  }
+
+  class ReceiptItem {
+    + Id : Guid
+    + ReceiptId : Guid
+    + Name : string
+    + Quantity : decimal
+    + LineTotal : Money
+    + CategoryId : Guid?
+    + CategorySource : CategorySource
   }
 
   class VendorRule {
@@ -124,12 +135,16 @@ Subscription "0..*" -up-> "0..1" Category : grouped in
 Subscription "0..*" -up-> "0..1" Account : billed to
 
 Transaction "0..*" --> "0..1" Subscription : pays
-Transaction "1" *-- "0..1" Receipt : proved by
+Transaction "1..*" --> "0..1" Receipt : split from
+Receipt "1" *-- "1..*" ReceiptItem : lists
+User "1" --> "0..*" Receipt : scans
+ReceiptItem "0..*" --> "0..1" Category : classified as
 Transaction "0..*" --> "0..1" Location : tagged at
 
 legend bottom left
   Anemic entities: rules live in Application services + FluentValidation validators.
   Every Id = Guid.CreateVersion7(). Money and enums: see class-diagram-types.
-  <b>-></b> association    <b>*--</b> composition (Receipt cannot exist without its Transaction)
+  <b>-></b> association    <b>*--</b> composition (a ReceiptItem cannot exist without its Receipt)
+  A scanned receipt yields one Transaction per item category. Categories: vendor rule first, AI categorizer as fallback.
 endlegend
 @enduml

@@ -66,7 +66,7 @@ Four external systems also take part in the MVP use cases as secondary actors. T
 \midrule
 Android SMS Reader & Delivers incoming bank and e-wallet SMS messages to the mobile app. Messages are parsed on the device; only the extracted transaction data is sent to the backend and the raw text is never stored. \\
 \midrule
-OCR Service & A separate Python (FastAPI) service that reads a receipt photo and returns the merchant name, total and date. Receipt images are stored in Cloudflare R2. \\
+AI Service (FastAPI) & A separate Python service with two functions. Its OCR function reads a receipt photo and returns the merchant name, date, total and line items; the mobile app calls it directly. Its categorizer suggests a category for a vendor or a receipt item when no vendor rule matches; the backend calls it. Receipt images are stored in Cloudflare R2. \\
 \midrule
 Device GPS & Provides the current coordinates when a transaction is recorded, so that the transaction can be shown on a map. \\
 \midrule
@@ -91,7 +91,7 @@ The MVP is organized into five modules. The same module names are used in the di
 \midrule
 M1 Account \& Authentication & Lets a guest create a verified account, sign in, and recover access to it. & UC1, UC38, UC39, UC5 \\
 \midrule
-M2 Transaction Capture & Records transactions from manual and cash entry, bank and e-wallet SMS messages, and scanned receipts. Assigns a category from vendor rules and attaches a location snapshot. Keeps the physical cash wallet in step with ATM withdrawals and cash checks. & UC8, UC9, UC10, UC11, UC14, UC16, UC41, UC42 \\
+M2 Transaction Capture & Records transactions from manual and cash entry, bank and e-wallet SMS messages, and scanned receipts, splitting a receipt into one transaction per category. Assigns categories from vendor rules, with the AI categorizer as a fallback, and attaches a location snapshot. Keeps the physical cash wallet in step with ATM withdrawals and cash checks. & UC8, UC9, UC10, UC11, UC14, UC16, UC41, UC42 \\
 \midrule
 M3 Transaction Ledger & Lists the user's transactions and finds specific ones by date range, amount range and vendor keyword. & UC12 \\
 \midrule
@@ -110,7 +110,7 @@ Table~\ref{tab:role-feature} shows which role uses each module. System actors ar
 \label{tab:role-feature}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X*{6}{>{\centering\arraybackslash}p{1.45cm}}@{}}
 \toprule
-\textbf{Module} & \textbf{Guest} & \textbf{User} & \textbf{SMS Reader} & \textbf{OCR Service} & \textbf{Device GPS} & \textbf{Email Service} \\
+\textbf{Module} & \textbf{Guest} & \textbf{User} & \textbf{SMS Reader} & \textbf{AI Service} & \textbf{Device GPS} & \textbf{Email Service} \\
 \midrule
 M1 Account \& Authentication & \checkmark & & & & & \checkmark \\
 M2 Transaction Capture & & \checkmark & \checkmark & \checkmark & \checkmark & \\
@@ -183,11 +183,11 @@ This section describes the main scenarios of each role as compact use case descr
 {The expense is recorded and counted against the category's budget.}
 
 \usecase{UC9}{Attach Receipt Later (extends UC8)}
-{User; OCR Service}
+{User; AI Service}
 {A transaction carries the ``Pending Receipt'' badge.}
 {\item The user opens the transaction and selects ``Attach receipt''.
  \item The user takes or chooses a photo of the receipt.
- \item The image is stored and the OCR Service reads the merchant and total.
+ \item The image is stored and the AI Service reads the merchant, total and line items.
  \item The system links the receipt to the transaction and removes the badge.}
 {\textit{Image cannot be read:} the image is still attached and the user keeps the existing transaction details.}
 {The transaction has its receipt and no longer shows the badge.}
@@ -211,7 +211,7 @@ This section describes the main scenarios of each role as compact use case descr
 {The cash wallet balance matches reality and the difference is visible in the ledger.}
 
 \usecase{UC14}{Auto-Read Bank / Wallet SMS}
-{Android SMS Reader (primary); User; Device GPS}
+{Android SMS Reader (primary); User; Device GPS; AI Service}
 {The user has granted SMS permission on an Android device.}
 {\item A transaction SMS arrives from a supported Egyptian bank or e-wallet, in Arabic or English.
  \item On the device, the app extracts the amount, transaction type, date and time, vendor, and the last four digits of the card or account.
@@ -224,24 +224,26 @@ This section describes the main scenarios of each role as compact use case descr
 {The transaction appears in the ledger without manual typing, and the raw SMS text is never stored.}
 
 \usecase{UC16}{Scan Receipt}
-{User; OCR Service}
+{User; AI Service}
 {The user is signed in.}
 {\item The user takes a photo of an Arabic or English receipt.
- \item The image is stored in Cloudflare R2 and sent to the OCR Service, which returns the merchant name, total and date.
- \item The app shows the extracted values for review.
- \item The user corrects the values if needed and saves.
- \item The system validates the amounts, saves the transaction with its receipt, and assigns a category (UC41) unless the user chose one.}
-{\textit{Receipt cannot be read:} the user fills in the fields manually and the image is still attached.}
-{A reviewed transaction with its receipt image is recorded.}
+ \item The image is stored in Cloudflare R2 and sent to the AI Service, which returns the merchant name, date, total and line items.
+ \item The app sends the result to the backend, which assigns a category to each line item (UC41).
+ \item The app shows the items grouped by category for review, and the user corrects any category.
+ \item The system validates the amounts, saves the receipt and its items, and records one transaction per category, each linked to the receipt.}
+{\textit{Receipt cannot be read:} the user fills in the fields manually and the image is still attached.\newline
+ \textit{User changes an item's category:} the system learns a vendor rule for it.}
+{The receipt is split into reviewed transactions, so each category's budget counts only its own items.}
 
 \usecase{UC41}{Auto-Categorize Vendor}
-{System (no direct actor)}
-{A transaction is being saved without a category chosen by the user.}
-{\item The system normalizes the vendor name.
+{AI Service (no human actor)}
+{A transaction or receipt item is being saved without a category chosen by the user.}
+{\item The system normalizes the vendor or item name.
  \item It looks for a matching vendor rule, checking rules the user has taught it before the default rules.
- \item The matching rule's category is assigned and marked as chosen by a vendor rule.}
-{\textit{No rule matches:} the transaction gets the default category.\newline
- \textit{User changes the category later:} the system learns a user rule for that vendor.}
+ \item If a rule matches, its category is assigned and marked as chosen by a vendor rule.
+ \item If no rule matches, the backend asks the AI Service's categorizer, and the suggested category is assigned and marked as chosen by AI.}
+{\textit{AI Service unavailable or unsure:} the default category is assigned.\newline
+ \textit{User changes the category later:} the system learns a user rule for that vendor, so the AI is not asked again.}
 {The transaction has a category without manual work, and corrections improve later results.}
 
 \usecase{UC42}{Capture Location Snapshot}
@@ -316,7 +318,7 @@ Figure~\ref{fig:uc-m1} shows that a guest can register, log in, or recover a pas
 \label{fig:uc-m2}
 \end{figure}
 
-Figure~\ref{fig:uc-m2} shows the three ways a transaction enters the system: manual entry by the user, a scanned receipt read by the OCR Service, and an SMS delivered by the Android SMS Reader. Reading an SMS always includes vendor categorization and a location snapshot. Attaching a receipt later and adjusting a cash discrepancy are optional extensions of manual entry and the daily cash check.
+Figure~\ref{fig:uc-m2} shows the three ways a transaction enters the system: manual entry by the user, a scanned receipt read by the AI Service, and an SMS delivered by the Android SMS Reader. Both automatic channels include vendor categorization, which falls back to the AI Service, and reading an SMS also includes a location snapshot. Attaching a receipt later and adjusting a cash discrepancy are optional extensions of manual entry and the daily cash check.
 
 \begin{figure}[H]
 \centering
@@ -343,7 +345,7 @@ In Figure~\ref{fig:uc-m3}, filtering by date range, amount range and vendor keyw
 
 \subsection{Sequence Diagrams}
 
-The sequence diagrams below show how the mobile app, the backend server and the database interact in the main MVP flows. Detailed versions of the first five are included in Appendix~\ref{app:diagrams}.
+The sequence diagrams below show how the mobile app, the backend server and the database interact in the main MVP flows. Detailed versions of the first four are included in Appendix~\ref{app:diagrams}.
 
 \begin{figure}[!htbp]
 \centering
@@ -375,7 +377,7 @@ The sequence diagrams below show how the mobile app, the backend server and the 
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth,height=0.4\textheight,keepaspectratio]{Sequence/2/2.9-simple}
+\includegraphics[width=\textwidth,height=0.4\textheight,keepaspectratio]{Sequence/MVP/scan-receipt-simple}
 \caption{Sequence diagram -- Scan Receipt (UC16)}
 \label{fig:seq-ocr}
 \end{figure}
@@ -405,7 +407,7 @@ The sequence diagrams below show how the mobile app, the backend server and the 
 
 \subsection{Class Diagram}
 
-Figure~\ref{fig:class} shows the domain classes of the MVP and their associations. Every class belongs to a user, and each transaction is held by one account and classified by one category. A transaction may be tagged with a location, may pay a subscription, and may have one receipt; the receipt cannot exist without its transaction (composition). Budgets are limited to one per category, and vendor rules point to the category they assign. Rules live in the application services and validators rather than in the classes.
+Figure~\ref{fig:class} shows the domain classes of the MVP and their associations. Every class belongs to a user, and each transaction is held by one account and classified by one category. A transaction may be tagged with a location and may pay a subscription. A scanned receipt is split into one transaction per category; its line items cannot exist without the receipt (composition), and each item has its own category. Budgets are limited to one per category, and vendor rules point to the category they assign. Rules live in the application services and validators rather than in the classes.
 
 \begin{figure}[H]
 \centering

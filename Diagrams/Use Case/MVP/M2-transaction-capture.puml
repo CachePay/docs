@@ -3,7 +3,7 @@ left to right direction
 
 actor "User" as U
 actor "Android SMS Reader" as SMS <<System>>
-actor "OCR Service" as OCR <<System>>
+actor "AI Service (FastAPI)" as OCR <<System>>
 actor "Device GPS" as GPS <<System>>
 
 rectangle "M2 Transaction Capture (GRAD I MVP)" {
@@ -24,6 +24,8 @@ UC9 ..> UC8 : <<extend>>
 UC11 ..> UC10 : <<extend>>
 SMS --> UC14
 UC14 ..> UC41 : <<include>>
+UC16 ..> UC41 : <<include>>
+UC41 --> OCR
 UC14 ..> UC42 : <<include>>
 UC16 --> OCR
 UC42 --> GPS

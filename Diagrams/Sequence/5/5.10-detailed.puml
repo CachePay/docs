@@ -1,0 +1,45 @@
+@startuml
+title Savings Goal Delay Alert (US 5.10) - Detailed
+autonumber
+
+actor "User" as U
+boundary "Mobile App" as App
+participant "Scheduler" as SCH <<System>>
+participant "Savings Agent" as SA <<AI Agent>>
+control "Goal Service" as GS
+control "Notification Service" as NS
+database "Database" as DB
+
+SCH -> SA : Daily goal pacing check
+activate SA
+SA -> DB : Get active goals (target, date, schedule, contributions)
+DB --> SA : Goals
+loop For each active goal
+  SA -> SA : scheduled = amount expected by today\nactual = amount saved
+  alt actual < scheduled
+    SA -> SA : shortfall = scheduled - actual
+    SA -> SA : Calculate catch-up amount\nand new monthly contribution
+    SA -> DB : Save goal health = BEHIND + shortfall
+    SA -> NS : Goal delay alert (goalId, shortfall)
+    ref over NS : Notification Dispatch (US 5.14)
+  end
+end
+deactivate SA
+
+U -> App : Open delay alert
+activate App
+App -> GS : GET /goals/{id}/catch-up-options
+GS -> DB : Load shortfall & suggestions
+DB --> GS : Options
+GS --> App : One-tap catch-up deposit / new monthly amount
+App --> U : Show both options
+alt User chooses one-tap catch-up deposit
+  ref over App, GS, DB : Add Money to Savings Goal (US 4.2)
+else User chooses to recalculate plan
+  App -> GS : PUT /goals/{id}/plan (new monthly amount)
+  GS -> DB : Update schedule, health = ON_TRACK
+  GS --> App : 200 OK
+end
+App --> U : Goal back on track
+deactivate App
+@enduml

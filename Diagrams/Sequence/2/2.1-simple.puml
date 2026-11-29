@@ -1,0 +1,27 @@
+@startuml
+title Log Manual Expense + Attach Receipt Later (US 2.1) - Simple
+
+actor "User" as U
+participant "Mobile App" as App
+participant "Backend Server" as API
+database "Database" as DB
+
+U -> App : Enter amount, date & category
+opt User checks "Add receipt later"
+  App -> App : Mark expense as "Pending Receipt"
+end
+U -> App : Tap Save
+App -> API : Save expense
+API -> DB : Insert transaction
+API -> DB : Update category budget used
+API --> App : Saved
+App --> U : Show expense in ledger
+
+== Later: attach the receipt ==
+U -> App : Open "Pending Receipt" expense
+U -> App : Tap "Attach Receipt" and take / upload photo
+App -> API : Upload receipt image
+API -> DB : Link image to transaction & remove badge
+API --> App : Receipt attached
+App --> U : Badge removed
+@enduml

@@ -1,0 +1,54 @@
+@startuml
+title Log Expense by Voice Note (US 2.8 / UC 15) - Detailed
+autonumber
+
+actor "User" as U
+boundary "Mobile App" as App
+control "Voice Service" as VS
+participant "Speech-to-Text Engine\n(Egyptian Arabic / English)" as STT <<AI>>
+participant "Expense Extraction LLM" as LLM <<AI>>
+control "Transaction Service" as TS
+database "Database" as DB
+
+U -> App : Tap microphone button
+activate App
+alt Microphone permission denied
+  App --> U : Ask to allow microphone access
+else Permission granted
+  U -> App : Speak: "دفعت 150 جنيه في السوبرماركت و 50 جنيه بنزين"
+  App -> App : Stop at 60 seconds max
+  App -> VS : POST /voice/expenses (audio file)
+  activate VS
+  VS -> STT : Transcribe audio
+  activate STT
+  STT --> VS : Transcript text
+  deactivate STT
+  VS -> LLM : Extract expenses from transcript (JSON schema)
+  activate LLM
+  LLM --> VS : [{merchant, amount, date, category}, ...]
+  deactivate LLM
+  VS -> VS : Validate JSON (amount > 0, known categories)
+  VS -> VS : Delete audio after processing
+  alt No expenses found in the speech
+    VS --> App : 422 Nothing understood
+    deactivate VS
+    App --> U : "Couldn't find any expense, try again"
+  else One or more items extracted
+    VS --> App : Extracted line items
+    deactivate VS
+    App --> U : Batch confirmation sheet
+    loop For each item the user wants to change
+      U -> App : Edit amount / merchant / category or delete item
+    end
+    U -> App : Tap "Confirm all"
+    App -> TS : POST /transactions/batch (items, source = VOICE)
+    activate TS
+    TS -> DB : Insert all transactions
+    ref over TS : Budget check + Notification Dispatch (US 5.14)
+    TS --> App : 201 Created
+    deactivate TS
+    App --> U : "2 expenses added"
+  end
+end
+deactivate App
+@enduml

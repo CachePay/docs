@@ -1,0 +1,50 @@
+@startuml
+title Graduate Account with Bank Card (US 1.7 / UC 7 extends UC 4) - Detailed
+autonumber
+
+actor "Teen (Kid Sub-Account)" as T
+actor "Parent (Primary User)" as P
+boundary "Mobile App" as App
+control "Account Service" as Acc
+control "Household Service" as HH
+control "Notification Service" as NS
+database "Database" as DB
+
+T -> App : Wallets > Add personal debit / prepaid card
+activate App
+App -> Acc : POST /cards (last 4 digits, holder name)
+Acc -> DB : Save card (status = pending verification)
+note right of Acc
+The card is verified when a bank SMS for
+this card arrives on the teen's own phone
+end note
+T -> App : Tap "Graduate / Detach Account with Personal Card"
+App -> Acc : POST /accounts/graduate (cardId)
+activate Acc
+Acc -> DB : Load card + account profile
+DB --> Acc : Card status, holder name, legal name, birth date
+alt Card not verified OR holder name differs from legal name
+  Acc --> App : 422 Graduation not allowed (reason)
+  App --> T : Show reason and how to fix it
+else Card is verified and owned by the teen
+  opt Account owner is a minor
+    Acc -> NS : Graduation started
+    NS --> P : "Your kid started account graduation"
+  end
+  Acc -> HH : Run detachment protocol
+  activate HH
+  ref over HH, DB : Detach Account from Family (US 1.4)
+  HH -> DB : Remove parent SMS monitoring & spend caps
+  HH --> Acc : Detached
+  deactivate HH
+  Acc -> DB : Upgrade role Kid -> Primary (full features)
+  Acc -> DB : Keep all past personal transactions
+  Acc -> NS : Graduation completed
+  NS --> T : "Your account is now independent"
+  NS --> P : "Your kid's account has graduated"
+  Acc --> App : 200 OK (new role = Primary)
+  App --> T : Reload with full adult interface
+end
+deactivate Acc
+deactivate App
+@enduml

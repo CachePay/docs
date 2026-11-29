@@ -1,0 +1,20 @@
+@startuml
+title Scan & Split Receipt with Camera (US 2.9) - Simple
+
+actor "User" as U
+participant "Mobile App" as App
+participant "OCR Engine (on device)" as OCR
+participant "Backend Server" as API
+database "Database" as DB
+
+U -> App : Take photo of receipt
+App -> OCR : Read receipt image
+OCR --> App : Merchant, date, tax & line items
+App --> U : Show items on split screen
+U -> App : Assign items to categories
+U -> App : Tap Save
+App -> API : Save split expense + receipt image
+API -> DB : Insert transaction lines per category
+API --> App : Saved
+App --> U : Expense added to ledger
+@enduml

@@ -1,0 +1,52 @@
+@startuml
+title AI Narrative Report Summarization (US 7.3, part of UC 30) - Detailed
+autonumber
+
+actor "User" as U
+boundary "Mobile App" as App
+participant "Scheduler" as SCH <<System>>
+control "Report Service" as RS
+participant "Cloud LLM API\n(e.g. Gemini)" as LLM <<External>>
+participant "Verification Agent" as VER <<AI Agent>>
+control "Notification Service" as NS
+database "Database" as DB
+
+SCH -> RS : Week / month finished - generate digest
+activate RS
+RS -> DB : Aggregate income, expenses, categories,\nbudgets vs actual, goals
+DB --> RS : Quantitative tables
+RS -> DB : Get user language (Arabic / English)
+RS -> LLM : Prompt: summarize tables in 2 sentences,\nEgyptian Arabic or English, use only given numbers
+activate LLM
+alt LLM API fails or times out
+  LLM --> RS : Error
+  deactivate LLM
+  RS -> RS : Continue without summary
+else Summary returned
+  LLM --> RS : Narrative text
+  deactivate LLM
+  RS -> VER : Check every number in text exists in tables
+  activate VER
+  alt Mismatch found
+    VER --> RS : Rejected
+    RS -> RS : Drop summary (report shown without it)
+  else Numbers match
+    VER --> RS : Approved
+    RS -> DB : Save summary with report
+  end
+  deactivate VER
+end
+RS -> DB : Save final report
+RS -> NS : Report ready
+ref over NS : Weekly / Monthly report notification (US 5.12, 5.13)
+deactivate RS
+
+U -> App : Open report
+activate App
+App -> RS : GET /reports/{id}
+RS -> DB : Load report + summary
+DB --> RS : Report
+RS --> App : Charts, tables, narrative summary
+App --> U : Summary at the top, then charts & tables
+deactivate App
+@enduml

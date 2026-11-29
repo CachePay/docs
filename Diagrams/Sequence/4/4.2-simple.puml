@@ -1,0 +1,22 @@
+@startuml
+title Add Money to Savings Goal (US 4.2) - Simple
+
+actor "User" as U
+participant "Mobile App" as App
+participant "Backend Server" as API
+database "Database" as DB
+
+U -> App : Enter deposit amount for a goal
+App -> App : Check amount is more than 0
+App -> API : Add deposit to goal
+API -> DB : Add amount to goal balance + save history
+DB --> API : New balance
+alt Balance reached the target
+  API -> DB : Mark goal as completed (100%)
+  API --> App : Goal completed
+  App --> U : Celebrate + ask where to put extra money
+else Still below target
+  API --> App : New progress %
+  App --> U : Progress bar moves forward
+end
+@enduml

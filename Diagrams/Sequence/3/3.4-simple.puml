@@ -1,0 +1,28 @@
+@startuml
+title Review Subscription Price Hike (US 3.4) - Simple
+
+actor "User" as U
+participant "Mobile App" as App
+participant "Backend Server" as API
+participant "AI Subscription Agent" as AI
+database "Database" as DB
+
+API -> AI : New charge for a tracked subscription
+AI -> DB : Get last price
+DB --> AI : Old price
+alt New price is higher
+  AI -> DB : Add "Price Increase" badge (no push notification)
+end
+
+U -> App : Open subscription with badge
+App -> API : Get price change details
+API --> App : Old price, new price & difference
+App --> U : Show price change
+alt User taps "Accept new price"
+  App -> API : Accept update
+  API -> DB : Use new price in future budgets
+  App --> U : Budget projection updated
+else User ignores
+  App --> U : Nothing changes
+end
+@enduml

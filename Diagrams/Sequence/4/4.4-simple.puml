@@ -1,0 +1,26 @@
+@startuml
+title Simulate Savings Scenarios (US 4.4) - Simple
+
+actor "User" as U
+participant "Mobile App" as App
+participant "Backend Server" as API
+participant "AI Savings Agent" as AI
+database "Database" as DB
+
+U -> App : Open goal simulator
+loop While user moves the sliders
+  U -> App : Change monthly amount / one-time deposit
+  App -> API : Simulate scenario
+  API -> AI : Calculate new finish date
+  AI --> API : New date & timeline
+  API --> App : Result
+  App --> U : Show new finish date
+end
+alt User taps "Adopt this plan"
+  App -> API : Save new plan
+  API -> DB : Update goal contribution & schedule
+  App --> U : Goal updated
+else User exits
+  App --> U : No changes saved
+end
+@enduml

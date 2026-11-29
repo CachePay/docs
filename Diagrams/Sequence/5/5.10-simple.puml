@@ -1,0 +1,31 @@
+@startuml
+title Savings Goal Delay Alert (US 5.10) - Simple
+
+actor "User" as U
+participant "Mobile App" as App
+participant "Backend Server" as API
+participant "AI Savings Agent" as AI
+database "Database" as DB
+
+API -> AI : Check goal pacing
+AI -> DB : Get planned vs actual savings
+DB --> AI : Data
+alt Goal is behind schedule
+  AI --> API : Behind by X EGP
+  API --> U : Delay alert
+  U -> App : Open alert
+  App --> U : Show options
+  alt Catch-up deposit now
+    App -> API : Add catch-up deposit
+    API -> DB : Update goal balance
+  else Recalculate plan
+    App -> API : Recalculate monthly amount
+    API -> AI : New monthly amount to hit target date
+    AI --> API : New amount
+    API -> DB : Update goal plan
+  end
+  App --> U : Goal back on track
+else On track
+  AI --> API : No alert
+end
+@enduml

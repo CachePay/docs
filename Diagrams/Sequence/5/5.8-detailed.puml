@@ -1,0 +1,43 @@
+@startuml
+title Predicted Low Balance & Cash Shortage Warning (US 5.8) - Detailed
+autonumber
+
+actor "User" as U
+boundary "Mobile App" as App
+participant "Scheduler" as SCH <<System>>
+participant "Cash-Flow Agent\n(time-series forecast)" as CF <<AI Agent>>
+participant "Recommendation Agent" as RA <<AI Agent>>
+participant "Verification Agent" as VA <<AI Agent>>
+control "Notification Service" as NS
+database "Database" as DB
+
+SCH -> CF : Daily forecast job (per user)
+activate CF
+CF -> DB : Get liquid balances, last 90 days spending,\nupcoming bills & installments, next income date
+DB --> CF : Data
+CF -> CF : Forecast daily outflows until next payday
+CF -> CF : Compare forecast with available balance
+alt Forecast outflows > available balance before payday
+  CF -> RA : Suggest ways to reduce discretionary spending
+  activate RA
+  RA --> CF : Top 3 suggestions (e.g. cut dining out by 30%)
+  deactivate RA
+  CF -> VA : Verify numbers (run-out date, amounts)
+  activate VA
+  VA --> CF : Verified
+  deactivate VA
+  CF -> DB : Save warning (run-out date, shortfall, suggestions)
+  CF -> NS : Predictive low balance warning
+  ref over NS : Notification Dispatch (US 5.14)
+  NS --> U : "At this pace you may run out of cash by 24 Nov"
+  U -> App : Tap warning
+  activate App
+  App -> DB : Load warning details (via API)
+  DB --> App : Run-out date, shortfall, suggestions
+  App --> U : Show forecast chart + actionable suggestions
+  deactivate App
+else Balance is enough
+  CF -> CF : No warning needed
+end
+deactivate CF
+@enduml

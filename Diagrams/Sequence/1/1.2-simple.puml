@@ -1,0 +1,30 @@
+@startuml
+title Invite Kid Sub-Account (US 1.2) - Simple
+
+actor "Parent (Primary User)" as P
+actor "Kid" as K
+participant "Mobile App" as App
+participant "Backend Server" as API
+database "Database" as DB
+
+P -> App : Generate kid invitation
+App -> API : Create invite code
+API -> DB : Save 6-character code (expires in 48h)
+API --> App : Invite code
+App --> P : Show code to share
+P -> K : Give the code to the kid
+
+K -> App : Register with the invite code
+App -> API : Join household request (code)
+API -> DB : Check code
+DB --> API : Code status
+alt Code is valid
+  API -> DB : Create kid account linked to parent
+  API --> App : Kid account ready
+  App --> K : Open kid dashboard
+  API --> P : Notify "Kid joined the household"
+else Code is wrong or expired
+  API --> App : Invalid code
+  App --> K : Show error - ask parent for a new code
+end
+@enduml

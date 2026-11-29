@@ -1,0 +1,52 @@
+@startuml
+title Add Money to Savings Goal (US 4.2, 4.3, 4.6 / UC 25) - Detailed
+autonumber
+
+actor "User" as U
+boundary "Mobile App" as App
+control "Goal Service" as GS
+participant "Savings Agent" as SA <<AI Agent>>
+control "Notification Service" as NS
+database "Database" as DB
+
+U -> App : Open goal > "Add money"
+U -> App : Enter deposit amount (+ source wallet)
+activate App
+alt Amount is empty, zero or negative
+  App --> U : Show "Enter a valid amount"
+else Valid amount
+  App -> GS : POST /goals/{id}/deposits (amount, source)
+  activate GS
+  GS -> DB : Load goal (target, saved, status, milestones)
+  DB --> GS : Goal
+  alt Goal is paused or cancelled
+    GS --> App : 409 Goal not active
+    App --> U : Show "Resume the goal first"
+  else Goal is active
+    GS -> DB : Insert contribution in goal history
+    GS -> DB : Deduct amount from source wallet
+    GS -> GS : newSaved = saved + amount\nprogress = newSaved / target
+    GS -> DB : Update goal balance & progress
+    loop For each milestone 25% / 50% / 75% crossed for the first time
+      GS -> DB : Activate milestone badge
+      GS -> NS : Celebration notification (once only)
+    end
+    GS -> SA : Recalculate goal health (US 4.3)
+    activate SA
+    SA --> GS : Status (on track / ahead / behind) + projected date
+    deactivate SA
+    alt newSaved >= target
+      GS -> DB : status = COMPLETED, progress = 100%
+      GS -> DB : Stop scheduled recurring contributions
+      GS -> NS : "Goal completed!" notification
+      GS --> App : Completed + surplus amount
+      App --> U : Completed badge + summary\n+ prompt to allocate surplus
+    else Below target
+      GS --> App : 200 OK (new balance, progress, health)
+      App --> U : Progress bar advances + health status
+    end
+  end
+  deactivate GS
+end
+deactivate App
+@enduml

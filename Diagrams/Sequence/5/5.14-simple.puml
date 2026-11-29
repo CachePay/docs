@@ -1,0 +1,35 @@
+@startuml
+title Notification Dispatch & Notification Center (US 5.14 - 5.18) - Simple
+
+actor "User" as U
+participant "Mobile App" as App
+participant "Notification Service" as NS
+participant "Push Service" as Push
+database "Database" as DB
+
+NS -> DB : Get user notification settings
+DB --> NS : Settings
+alt Alert type is turned off
+  NS -> NS : Drop alert
+else Alert type is on
+  NS -> DB : Save in Notification Center (unread)
+  alt Critical alert (fraud / debt due)
+    NS -> Push : Send push now
+    Push --> U : Urgent push notification
+  else Quiet hours OR 3 alerts already sent today
+    NS -> NS : Keep in inbox only (no push)
+  else Normal
+    NS -> Push : Send push
+    Push --> U : Push notification
+  end
+end
+
+U -> App : Open Notification Center
+App -> NS : Get my notifications
+NS -> DB : Load list
+NS --> App : Notifications
+App --> U : Show list
+U -> App : Tap a notification
+App -> NS : Mark as read
+App --> U : Open related transaction / budget
+@enduml

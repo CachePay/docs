@@ -1,0 +1,27 @@
+@startuml
+title Automated Subscription Detection (US 3.3) - Simple
+
+actor "User" as U
+participant "Mobile App" as App
+participant "Backend Server" as API
+participant "AI Subscription Agent" as AI
+database "Database" as DB
+
+== When a new transaction is saved ==
+API -> AI : Check new transaction for a repeating pattern
+AI -> DB : Get past payments to the same merchant
+DB --> AI : Payment history
+alt Same merchant charged at a regular interval
+  AI -> DB : Save subscription + next payment date
+else No pattern
+  AI -> AI : Nothing to do
+end
+
+== User opens subscriptions ==
+U -> App : Open Subscriptions screen
+App -> API : Get my subscriptions
+API -> DB : Load subscriptions
+DB --> API : List
+API --> App : Subscriptions + totals
+App --> U : Show monthly total, yearly cost & renewal dates
+@enduml

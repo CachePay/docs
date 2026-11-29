@@ -1,0 +1,57 @@
+@startuml
+title Notification Dispatch & Notification Center (US 5.14, 5.15, 5.16, 5.17, 5.18 / UC 28) - Detailed
+autonumber
+
+actor "User" as U
+boundary "Mobile App" as App
+participant "Any Service / Agent" as SRC
+control "Notification Service" as NS
+participant "Push Service (FCM)" as Push <<External>>
+participant "Scheduler" as SCH <<System>>
+database "Database" as DB
+
+== Dispatch ==
+SRC -> NS : Trigger alert (userId, type, priority, payload)
+activate NS
+NS -> DB : Load preferences (toggles, quiet hours, thresholds)\n+ pushes sent today
+DB --> NS : Settings + todayPushCount
+alt Alert type disabled by user (US 5.18)
+  NS -> NS : Discard (no push, not stored)
+else Alert type enabled
+  NS -> DB : Save in Notification Center (unread)
+  alt Priority = CRITICAL (fraud, debt due in 24h) (US 5.16)
+    NS -> Push : Send immediately, high priority + sound
+    Push --> U : Urgent push (red badge)
+    NS -> DB : Tag with urgent red badge
+    note right of NS : Bypasses quiet hours\nand the daily limit
+  else Now is inside quiet hours (US 5.15)
+    NS -> DB : Queue for morning digest (no sound / banner)
+  else todayPushCount >= 3 (US 5.17)
+    NS -> NS : Suppress push, keep inbox item only
+  else Normal delivery
+    NS -> Push : Send push notification
+    Push --> U : System push notification
+    NS -> DB : todayPushCount + 1
+  end
+end
+deactivate NS
+
+== Quiet hours end ==
+SCH -> NS : Quiet hours ended (e.g. 7:00 AM)
+NS -> DB : Get queued notifications
+NS -> Push : One quiet digest "You have 4 new alerts"
+Push --> U : Silent digest notification
+
+== Notification Center (UC 28) ==
+U -> App : Open Notification Center
+activate App
+App -> NS : GET /notifications?filter=priority
+NS -> DB : Load notifications
+DB --> NS : List
+NS --> App : Notifications (unread first)
+App --> U : Show list with priority filter
+U -> App : Tap a notification
+App -> NS : PATCH /notifications/{id} (read = true)
+App --> U : Navigate to related transaction / budget / goal
+deactivate App
+@enduml

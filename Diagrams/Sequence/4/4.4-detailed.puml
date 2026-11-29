@@ -1,0 +1,48 @@
+@startuml
+title Simulate Savings Scenarios (US 4.4 / UC 26 extends UC 24) - Detailed
+autonumber
+
+actor "User" as U
+boundary "Mobile App\n(Simulator Screen)" as App
+control "Goal Service" as GS
+participant "Savings Agent" as SA <<AI Agent>>
+participant "Cash-Flow Agent" as CF <<AI Agent>>
+database "Database" as DB
+
+U -> App : Open goal > "What if?" simulator
+activate App
+App -> GS : GET /goals/{id}
+GS -> DB : Load goal settings & history
+DB --> GS : Goal
+GS --> App : Current plan (amount, cadence, target date)
+App --> U : Show current timeline (baseline)
+
+loop Each time the user changes a slider
+  U -> App : Change contribution / cadence / lump-sum deposit
+  App -> GS : POST /goals/{id}/simulate (scenario)
+  activate GS
+  GS -> SA : Simulate scenario (sandbox, nothing saved)
+  activate SA
+  SA -> SA : Recalculate completion date\nor reduced future contributions
+  SA -> CF : Is this contribution affordable?
+  CF --> SA : Affordability (safe / risky)
+  SA --> GS : New timeline + completion date + risk flag
+  deactivate SA
+  GS --> App : Simulation result
+  deactivate GS
+  App --> U : Update chart & date instantly\n(warn if amount is risky)
+end
+
+alt User taps "Adopt this strategy"
+  App -> GS : PUT /goals/{id}/plan (new amount, cadence)
+  activate GS
+  GS -> DB : Update goal contribution & schedule
+  GS --> App : 200 OK
+  deactivate GS
+  App --> U : Goal updated with new plan
+else User exits without adopting
+  App -> App : Discard simulation
+  App --> U : Original goal unchanged
+end
+deactivate App
+@enduml

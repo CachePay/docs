@@ -1,0 +1,51 @@
+@startuml
+title Natural-Language Financial Query (US 6.9 / UC 33) - Detailed
+autonumber
+
+actor "User" as U
+boundary "Mobile App\n(Chat Screen)" as App
+control "AI Assistant Service" as AS
+participant "Speech-to-Text" as STT <<AI>>
+participant "LLM (Intent Parser\n& Answer Writer)" as LLM <<AI>>
+control "Analytics Service" as AN
+database "Database" as DB
+
+alt User types the question
+  U -> App : "Did I spend more on groceries in August or July?"
+else User speaks the question
+  U -> App : Voice question
+  App -> STT : Transcribe
+  STT --> App : Question text
+end
+activate App
+App -> AS : POST /assistant/query (text)
+activate AS
+AS -> LLM : Extract intent, entities & timeframe
+activate LLM
+LLM --> AS : {intent: compare, category: Groceries,\nperiods: [Aug, Jul]}
+deactivate LLM
+alt Question is unclear
+  AS --> App : Ask follow-up ("Which period do you mean?")
+  App --> U : Show clarifying question
+else Intent understood
+  AS -> AN : Run safe predefined query (tool call, not raw SQL)
+  activate AN
+  AN -> DB : Aggregate spending by category & period
+  DB --> AN : Aug = 3,200 EGP, Jul = 2,750 EGP
+  AN --> AS : Exact figures
+  deactivate AN
+  AS -> LLM : Write answer using ONLY these figures
+  activate LLM
+  LLM --> AS : Natural-language answer (AR / EN)
+  deactivate LLM
+  AS -> AS : Check numbers in answer = query results
+  alt Comparison question
+    AS -> AS : Build comparison table + chart data
+  end
+  AS -> DB : Save chat message & answer
+  AS --> App : Answer + figures (+ table & chart)
+  App --> U : "You spent 450 EGP more on groceries in August"
+end
+deactivate AS
+deactivate App
+@enduml

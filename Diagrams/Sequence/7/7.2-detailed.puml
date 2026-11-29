@@ -1,0 +1,59 @@
+@startuml
+title Human-in-the-Loop Agent Authorization (US 7.2 / UC 34) - Detailed
+autonumber
+
+actor "User" as U
+boundary "Mobile App" as App
+participant "Budgeting Agent" as BA <<AI Agent>>
+participant "Verification Agent" as VER <<AI Agent>>
+control "Action Card Service" as AC
+control "Budget Service" as BS
+control "Notification Service" as NS
+database "Database" as DB
+
+BA -> DB : Read budgets & spending (read-only access)
+activate BA
+DB --> BA : Food at 95%, Shopping at 40%
+BA -> BA : Propose: move 500 EGP Shopping -> Food
+BA -> VER : Verify proposal
+activate VER
+VER --> BA : Valid (totals unchanged, no rule broken)
+deactivate VER
+BA -> AC : Create Action Card (proposal)
+deactivate BA
+activate AC
+AC -> DB : Save card (status = PENDING, expiresIn = 7 days)
+AC -> NS : "New AI suggestion needs your approval"
+deactivate AC
+note over BA, AC
+The AI cannot change budgets by itself.
+Only the user's tap can apply the change.
+end note
+
+U -> App : Open Action Card
+activate App
+App -> AC : GET /action-cards/{id}
+AC --> App : Proposal + reason + before / after
+App --> U : 1-tap card: [Approve] [Dismiss]
+alt User taps Approve
+  App -> AC : POST /action-cards/{id}/approve
+  activate AC
+  AC -> DB : Check card still PENDING and data unchanged
+  alt Budgets changed since proposal
+    AC --> App : 409 Proposal is outdated
+    App --> U : "This suggestion is out of date"
+  else Still valid
+    AC -> BS : Apply re-allocation (-500 Shopping, +500 Food)
+    BS -> DB : Update budget limits
+    AC -> DB : status = APPROVED + audit log (who, when)
+    AC --> App : 200 OK
+    App --> U : Budgets updated
+  end
+  deactivate AC
+else User taps Dismiss
+  App -> AC : POST /action-cards/{id}/dismiss (optional reason)
+  AC -> DB : status = DISMISSED + feedback
+  App --> U : Card removed, nothing changed
+end
+deactivate App
+@enduml

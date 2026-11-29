@@ -1,0 +1,20 @@
+@startuml
+title User Login (used by UC 4 & UC 6) - Simple
+
+actor "User" as U
+participant "Mobile App" as App
+participant "Backend Server" as API
+database "Database" as DB
+
+U -> App : Enter email & password
+App -> API : Login request
+API -> DB : Find user by email
+DB --> API : User record
+alt Email & password are correct
+  API --> App : Login success + session token
+  App --> U : Open home dashboard
+else Wrong email or password
+  API --> App : Login failed
+  App --> U : Show error + "Forgot password?" link
+end
+@enduml

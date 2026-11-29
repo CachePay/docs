@@ -1,0 +1,76 @@
+@startuml
+title Natural Language Financial Query - Multi-Agent (US 7.1 / UC 33) - Detailed
+autonumber
+
+actor "User" as U
+boundary "Mobile App\n(AI Chat)" as App
+participant "Supervisor Agent\n(Orchestrator)" as SUP <<AI Agent>>
+participant "Cash-Flow Agent" as CF <<AI Agent>>
+participant "Budgeting Agent" as BA <<AI Agent>>
+participant "Savings Agent" as SA <<AI Agent>>
+participant "Debt & Installment\nRisk Agent" as DA <<AI Agent>>
+participant "Recommendation Agent" as RA <<AI Agent>>
+participant "Verification Agent\n(Guardrail)" as VER <<AI Agent>>
+database "Database" as DB
+
+U -> App : "Can I afford a 35,000 EGP laptop this month?"
+activate App
+App -> SUP : POST /agents/query (text, userId)
+activate SUP
+SUP -> DB : Load conversation memory & user profile
+DB --> SUP : Context
+SUP -> SUP : Decompose request into sub-tasks
+
+par Run specialized agents in parallel
+  SUP -> CF : Forecast balance until next payday
+  activate CF
+  CF -> DB : Balances, income, upcoming bills
+  CF --> SUP : Free cash after bills = 41,000 EGP
+  deactivate CF
+else
+  SUP -> BA : Which budgets can absorb this purchase?
+  activate BA
+  BA -> DB : Category budgets & spending
+  BA --> SUP : Electronics budget left = 8,000 EGP
+  deactivate BA
+else
+  SUP -> SA : Impact on active savings goals
+  activate SA
+  SA -> DB : Goals & schedules
+  SA --> SUP : Vacation goal delayed by 2 months
+  deactivate SA
+else
+  SUP -> DA : Upcoming installments & due dates
+  activate DA
+  DA -> DB : Debts & installments
+  DA --> SUP : 3,500 EGP installment due on the 5th
+  deactivate DA
+end
+
+SUP -> RA : Combine results into feasibility advice
+activate RA
+RA --> SUP : Draft: "Affordable, but better as 0% installment\nover 6 months to keep emergency fund"
+deactivate RA
+
+loop Until verification passes (max 2 retries)
+  SUP -> VER : Verify math + check user constraints\n(emergency fund minimum, no negative balance)
+  activate VER
+  alt Numbers wrong or a constraint is broken
+    VER --> SUP : Rejected (reason)
+    SUP -> SUP : Correct the draft
+  else All checks passed
+    VER --> SUP : Approved
+  end
+  deactivate VER
+end
+
+SUP -> SUP : Synthesize final answer + chart data
+SUP -> DB : Save chat message & answer
+SUP --> App : Explanation + charts (+ optional suggested action)
+deactivate SUP
+App --> U : Show written answer & cash-flow chart
+opt Answer contains a suggested action
+  ref over App, SUP : Approve or Dismiss AI Action Card (US 7.2)
+end
+deactivate App
+@enduml

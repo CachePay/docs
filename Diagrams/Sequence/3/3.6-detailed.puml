@@ -1,0 +1,45 @@
+@startuml
+title Daily Safe-to-Spend Burn Rate (US 3.6) - Detailed
+autonumber
+
+actor "User" as U
+boundary "Mobile App" as App
+control "Budget Service" as BS
+participant "Cash-Flow Agent\n(time-series model)" as CF <<AI Agent>>
+participant "Scheduler" as SCH <<System>>
+database "Database" as DB
+
+U -> App : Open discretionary category
+activate App
+App -> BS : GET /budgets/{category}/safe-to-spend
+activate BS
+BS -> DB : Load category limit, spent so far,\nsalary cycle start & end date
+DB --> BS : Budget data
+BS -> CF : Calculate daily allowance
+activate CF
+CF -> CF : remaining = limit - spent\ndaysLeft = cycleEnd - today
+CF -> CF : base = remaining / daysLeft
+CF -> CF : Adjust for upcoming known bills\n& current spending pace
+CF --> BS : Daily safe-to-spend + pace status
+deactivate CF
+BS --> App : Daily limit, remaining, days left
+deactivate BS
+alt Remaining budget is zero or negative
+  App --> U : Show red "No safe amount left" + overage
+else Budget left
+  App --> U : Show "Safe to spend today: X EGP"
+end
+deactivate App
+
+== Day rollover (recalibration) ==
+SCH -> BS : Midnight job (new day N+1)
+activate BS
+BS -> DB : Get yesterday's spending per category
+DB --> BS : Spending
+opt User overspent on day N
+  BS -> CF : Recalculate with new remaining & days left
+  CF --> BS : Lower daily limit
+end
+BS -> DB : Save new daily limits
+deactivate BS
+@enduml

@@ -1,0 +1,64 @@
+@startuml
+title Auto-Read Bank / Wallet SMS + ATM Sync + GPS Tag (US 2.6, 2.7, 2.10 / UC 14) - Detailed
+autonumber
+
+participant "Bank / E-Wallet SMS" as Bank <<External>>
+participant "Android System" as OS
+box "Mobile App (on device)" #White
+  boundary "SMS Listener" as L
+  control "SMS Parser\n(Bank Templates)" as P
+  participant "Location Service" as GPS
+end box
+control "Transaction Service" as TS
+participant "Categorization Agent" as CA <<AI Agent>>
+control "Budget Service" as BS
+control "Notification Service" as NS
+database "Database" as DB
+
+Bank -> OS : SMS "Purchase 350 EGP at CARREFOUR ..." (AR / EN)
+OS -> L : SMS_RECEIVED broadcast\n(SMS permission granted)
+activate L
+L -> P : Message body + sender ID
+activate P
+P -> P : Match sender against supported list\n(CIB, NBE, Banque Misr, QNB, HSBC,\nInstaPay, Vodafone / Etisalat / Orange Cash)
+alt Sender not supported OR no transaction keywords
+  P --> L : Ignore (message never leaves the phone)
+  deactivate P
+else Transaction SMS
+  P -> P : Extract amount, currency, type (debit / credit / ATM),\nmerchant, date-time, card / account last 4
+  P --> L : Structured transaction
+  deactivate P
+  opt Location permission granted (US 2.10)
+    L -> GPS : Get current coordinates
+    GPS --> L : lat, lng
+  end
+  L -> TS : POST /transactions/sms (structured data, lat/lng)
+  activate TS
+  TS -> DB : Duplicate check (same amount, card, time)
+  DB --> TS : Not a duplicate
+  TS -> TS : Rule-based category lookup by merchant
+  opt Merchant is unclear (e.g. "POS CAFE 0482")
+    TS -> CA : Categorize merchant string
+    activate CA
+    CA --> TS : Category + clean merchant name
+    deactivate CA
+  end
+  TS -> DB : Save transaction (source = SMS)
+  alt Type = ATM withdrawal (US 2.7)
+    TS -> DB : Debit bank account balance
+    TS -> DB : Credit Physical Cash Wallet by same amount
+    TS -> NS : "ATM withdrawal detected: Cash wallet credited with [amount]"
+  else Type = purchase / debit
+    TS -> BS : Expense added (category, amount)
+    BS -> DB : Update category spending
+    opt Threshold crossed
+      BS -> NS : Budget alert
+    end
+  end
+  ref over TS, NS : Anomaly Detection (US 5.2) and Notification Dispatch (US 5.14)
+  TS --> L : 201 Created
+  deactivate TS
+  L -> L : Show "New expense recorded" with mini-map pin
+end
+deactivate L
+@enduml

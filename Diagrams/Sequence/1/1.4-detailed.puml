@@ -1,0 +1,45 @@
+@startuml
+title Detach Account from Family (US 1.4 / UC 4) - Detailed
+autonumber
+
+actor "Sub-Account User\n(Partner / Teen)" as U
+actor "Parent (Primary User)" as P
+boundary "Mobile App" as App
+control "Auth Service" as Auth
+control "Household Service" as HH
+control "Notification Service" as NS
+database "Database" as DB
+
+U -> App : Settings > Household > "Detach my account"
+activate App
+App --> U : Warning screen + confirm with password / 2FA
+U -> App : Confirm + password (+ OTP)
+App -> Auth : POST /auth/re-verify (password, otp)
+activate Auth
+Auth -> DB : Check password hash & OTP
+DB --> Auth : Result
+alt Re-verification failed
+  Auth --> App : 401 Verification failed
+  App --> U : Show error, nothing changed
+else Re-verification passed
+  Auth --> App : Verified (short-lived token)
+  App -> HH : POST /household/detach
+  activate HH
+  HH -> DB : Delete household membership link
+  HH -> DB : Revoke parent permissions on past & future transactions
+  HH -> DB : Remove parent spend caps & SMS monitoring
+  HH -> DB : Convert role to independent Primary account
+  note right of DB
+  The personal transaction ledger
+  stays with the user (not deleted)
+  end note
+  HH -> NS : Detachment event
+  NS --> U : "Your account is now independent"
+  NS --> P : "A member left your household"
+  HH --> App : 200 OK
+  deactivate HH
+  App --> U : Reload as standalone account with full history
+end
+deactivate Auth
+deactivate App
+@enduml

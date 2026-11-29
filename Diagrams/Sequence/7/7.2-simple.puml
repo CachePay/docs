@@ -1,0 +1,24 @@
+@startuml
+title Approve or Dismiss AI Action Card (US 7.2) - Simple
+
+actor "User" as U
+participant "Mobile App" as App
+participant "Backend Server" as API
+participant "AI Budgeting Agent" as AI
+database "Database" as DB
+
+AI -> API : Suggest moving 500 EGP from Shopping to Food
+API -> DB : Save as Action Card (waiting for user)
+API --> U : Notification "AI has a suggestion"
+U -> App : Open Action Card
+App --> U : Show suggestion with Approve / Dismiss
+alt User taps Approve
+  App -> API : Approve
+  API -> DB : Apply budget change
+  App --> U : Budget updated
+else User taps Dismiss
+  App -> API : Dismiss
+  API -> DB : Save as dismissed (no change)
+  App --> U : Card removed
+end
+@enduml

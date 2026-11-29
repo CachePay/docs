@@ -1,0 +1,22 @@
+@startuml
+title Register Primary Account (US 1.1) - Simple
+
+actor "New User" as U
+participant "Mobile App" as App
+participant "Backend Server" as API
+database "Database" as DB
+
+U -> App : Fill first name, last name, email & password
+App -> API : Register request
+API -> DB : Is this email already registered?
+DB --> API : Result
+alt Email is new
+  API -> DB : Create primary account (admin access)
+  DB --> API : Account created
+  API --> App : Registration successful
+  App --> U : Open home dashboard
+else Email already registered
+  API --> App : Email already in use
+  App --> U : Show error + Login / Recover password link
+end
+@enduml

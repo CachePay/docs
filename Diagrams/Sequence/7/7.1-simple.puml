@@ -1,0 +1,23 @@
+@startuml
+title Ask AI "Can I Afford It?" - Multi-Agent (US 7.1) - Simple
+
+actor "User" as U
+participant "Mobile App" as App
+participant "Supervisor Agent" as SUP
+participant "Specialized Agents" as AG
+participant "Verification Agent" as VER
+database "Database" as DB
+
+U -> App : "Can I afford a 35,000 EGP laptop?"
+App -> SUP : Send question
+SUP -> SUP : Split question into smaller tasks
+SUP -> AG : Ask each agent its part
+AG -> DB : Read balances, budgets, goals & debts
+DB --> AG : Financial data
+AG --> SUP : Results (cash flow, budget room, goal impact)
+SUP -> VER : Check the numbers
+VER --> SUP : Numbers are correct
+SUP -> SUP : Write final answer
+SUP --> App : Answer + charts
+App --> U : Show advice and feasibility
+@enduml

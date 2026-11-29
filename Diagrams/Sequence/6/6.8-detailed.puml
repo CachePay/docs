@@ -1,0 +1,49 @@
+@startuml
+title Review Flagged Transactions (US 6.8 / UC 31) - Detailed
+autonumber
+
+actor "User" as U
+boundary "Mobile App" as App
+control "Report Service" as RS
+control "Transaction Service" as TS
+participant "Anomaly Model" as AM <<AI>>
+database "Database" as DB
+
+note over AM, DB
+Transactions are flagged earlier by the
+Anomaly Detection flow (US 5.2)
+end note
+
+U -> App : Reports > "Unusual Activity"
+activate App
+App -> RS : GET /reports/unusual?period=this-month
+activate RS
+RS -> DB : Load flagged transactions (status = NEEDS_REVIEW)
+DB --> RS : Transactions + flag reason + confidence
+RS --> App : Unusual activity report
+deactivate RS
+alt No flagged transactions
+  App --> U : Empty state "No unusual activity"
+else Flagged transactions exist
+  App --> U : List with reason (e.g. "3x your usual amount",\n"Charged twice in 2 minutes")
+  U -> App : Open one transaction
+  alt User taps "Confirm as normal"
+    App -> TS : PATCH /transactions/{id}/flag (LEGITIMATE)
+    activate TS
+    TS -> DB : Clear flag
+    TS -> AM : Feedback: this pattern is normal for user
+    AM -> AM : Update user baseline
+    TS --> App : 200 OK
+    deactivate TS
+  else User taps "Flag for bank inquiry"
+    App -> TS : PATCH /transactions/{id}/flag (BANK_INQUIRY)
+    activate TS
+    TS -> DB : Save status + timestamp
+    TS --> App : 200 OK + bank contact info
+    deactivate TS
+    App --> U : Show bank hotline / card freeze steps
+  end
+  App --> U : Item removed from pending list
+end
+deactivate App
+@enduml

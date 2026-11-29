@@ -1,0 +1,20 @@
+@startuml
+title Ask AI About My Spending (US 6.9) - Simple
+
+actor "User" as U
+participant "Mobile App" as App
+participant "Backend Server" as API
+participant "AI Assistant" as AI
+database "Database" as DB
+
+U -> App : Ask "How much did I spend on transport last week?"
+App -> API : Send question
+API -> AI : Understand question
+AI --> API : Category = Transport, period = last week
+API -> DB : Sum transport spending last week
+DB --> API : 420 EGP
+API -> AI : Write the answer
+AI --> API : "You spent 420 EGP on transport last week"
+API --> App : Answer (+ chart if comparison)
+App --> U : Show answer
+@enduml

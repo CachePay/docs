@@ -1,0 +1,50 @@
+@startuml
+title Audit Idle / Ghost Subscriptions (US 3.7 / UC 21 extends UC 18) - Detailed
+autonumber
+
+actor "User" as U
+boundary "Mobile App" as App
+participant "Scheduler" as SCH <<System>>
+participant "Subscription Agent" as SA <<AI Agent>>
+control "Subscription Service" as SS
+database "Database" as DB
+
+== Background audit ==
+SCH -> SA : Daily idle-subscription audit
+activate SA
+SA -> DB : Get active subscriptions
+DB --> SA : Subscriptions
+loop For each subscription
+  SA -> DB : Find related usage / value transactions\nin the last 90 days (rolling window)
+  DB --> SA : Activity found?
+  alt No activity for 90 days
+    SA -> SA : Calculate money paid since last activity
+    SA -> DB : Tag "Potentially Idle" + wasted amount
+  else Activity found
+    SA -> DB : Remove "Potentially Idle" tag if present
+  end
+end
+deactivate SA
+
+== User audit ==
+U -> App : Subscriptions > "Idle services"
+activate App
+App -> SS : GET /subscriptions?status=idle
+activate SS
+SS -> DB : Load idle subscriptions
+DB --> SS : Idle list + last activity + amount spent since
+SS --> App : Idle subscriptions
+deactivate SS
+App --> U : List idle services with total money spent since last use
+alt User selects "Cancel this service"
+  App --> U : Show provider cancellation instructions & link
+  U -> App : Tap "I cancelled it"
+  App -> SS : PATCH /subscriptions/{id} (status = cancelled)
+  SS -> DB : Update status, stop future projections
+  App --> U : Removed from active subscriptions
+else User selects "I still use it"
+  App -> SS : PATCH /subscriptions/{id} (keep, dismiss idle tag)
+  SS -> DB : Clear tag
+end
+deactivate App
+@enduml

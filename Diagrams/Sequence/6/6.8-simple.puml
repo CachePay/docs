@@ -1,0 +1,25 @@
+@startuml
+title Review Flagged Transactions (US 6.8) - Simple
+
+actor "User" as U
+participant "Mobile App" as App
+participant "Backend Server" as API
+database "Database" as DB
+
+U -> App : Open "Unusual Activity" report
+App -> API : Get flagged transactions
+API -> DB : Load transactions flagged by AI
+DB --> API : Flagged list + reasons
+API --> App : Report data
+App --> U : Show each transaction and why it was flagged
+U -> App : Select a transaction
+alt Mark as normal
+  App -> API : Confirm normal
+  API -> DB : Remove flag
+else Flag for bank inquiry
+  App -> API : Report to bank
+  API -> DB : Mark as "Bank inquiry"
+  App --> U : Show bank contact details
+end
+App --> U : Report updated
+@enduml

@@ -1,0 +1,46 @@
+@startuml
+title Automated Subscription Detection (US 3.3 / UC 18) - Detailed
+autonumber
+
+actor "User" as U
+boundary "Mobile App" as App
+control "Transaction Service" as TS
+participant "Subscription Agent" as SA <<AI Agent>>
+control "Subscription Service" as SS
+database "Database" as DB
+
+== Background detection ==
+TS -> SA : Event "transaction created" (merchant, amount, date)
+activate SA
+SA -> DB : Get previous charges for this merchant (last 12 months)
+DB --> SA : Charge history
+SA -> SA : Find interval (monthly / quarterly / yearly)\nand check amount is stable
+alt Repeating pattern found (3 or more matching charges)
+  SA -> DB : Is this merchant already a subscription?
+  DB --> SA : Result
+  alt New subscription
+    SA -> DB : Insert subscription (merchant, amount, cycle,\nnextPaymentDate, source = AI)
+  else Existing subscription
+    SA -> DB : Update last charge date & next payment date
+    opt New amount is higher than the old amount
+      ref over SA, DB : Subscription Price Hike (US 3.4)
+    end
+  end
+else No repeating pattern
+  SA -> SA : Keep as normal transaction
+end
+deactivate SA
+
+== User views subscriptions ==
+U -> App : Open Subscriptions dashboard
+activate App
+App -> SS : GET /subscriptions
+activate SS
+SS -> DB : Load active subscriptions
+DB --> SS : Subscriptions list
+SS -> SS : Calculate total monthly cost\nand annual projection
+SS --> App : List + totals + renewal dates
+deactivate SS
+App --> U : Show subscriptions, monthly total,\nyearly projection & next renewal dates
+deactivate App
+@enduml

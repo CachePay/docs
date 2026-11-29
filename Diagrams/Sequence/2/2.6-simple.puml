@@ -1,0 +1,28 @@
+@startuml
+title Auto-Read Bank / Wallet SMS (US 2.6) - Simple
+
+participant "Bank / E-Wallet" as Bank <<External>>
+participant "Android System" as OS
+participant "Mobile App" as App
+participant "Backend Server" as API
+participant "AI Categorization Agent" as AI
+database "Database" as DB
+
+Bank -> OS : Transaction SMS (Arabic / English)
+OS -> App : New SMS received
+App -> App : Is the sender a supported bank / wallet?
+alt Bank or wallet SMS
+  App -> App : Extract amount, merchant, date, card
+  App -> API : Send extracted transaction
+  API -> AI : Guess category for merchant
+  AI --> API : Category
+  API -> DB : Save transaction
+  opt SMS is an ATM withdrawal
+    API -> DB : Add the amount to Physical Cash Wallet
+  end
+  API --> App : Transaction recorded
+  App --> App : Show notification "New expense recorded"
+else Not a bank SMS
+  App -> App : Ignore message
+end
+@enduml

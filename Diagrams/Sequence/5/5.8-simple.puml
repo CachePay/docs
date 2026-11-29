@@ -1,0 +1,24 @@
+@startuml
+title Predicted Low Balance Warning (US 5.8) - Simple
+
+actor "User" as U
+participant "Mobile App" as App
+participant "Backend Server" as API
+participant "AI Cash-Flow Agent" as AI
+database "Database" as DB
+
+API -> AI : Daily cash forecast
+AI -> DB : Get balances, spending pace & next payday
+DB --> AI : Data
+AI -> AI : Predict balance until next payday
+alt Money will run out before payday
+  AI --> API : Shortage expected (run-out date)
+  API --> U : Warning notification
+  U -> App : Tap warning
+  App -> API : Get details
+  API --> App : Run-out date + tips to spend less
+  App --> U : Show forecast and tips
+else Enough money
+  AI --> API : No warning
+end
+@enduml

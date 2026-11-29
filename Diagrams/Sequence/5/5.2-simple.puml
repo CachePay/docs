@@ -1,0 +1,28 @@
+@startuml
+title Unusual Transaction Detection (US 5.2) - Simple
+
+actor "User" as U
+participant "Mobile App" as App
+participant "AI Anomaly Detector" as AI
+participant "Backend Server" as API
+database "Database" as DB
+
+App -> AI : Check new transaction
+AI -> AI : Compare with normal spending
+alt Transaction looks unusual or duplicated
+  AI --> App : Unusual (reason)
+  App -> API : Save flag
+  API -> DB : Mark transaction as flagged
+  App --> U : Urgent security alert
+  U -> App : Choose action
+  alt Confirm legitimate
+    App -> API : Mark as normal
+  else Flag as duplicate
+    App -> API : Mark as duplicate
+  else Review card security
+    App --> U : Show card security steps
+  end
+else Normal
+  AI --> App : OK, no alert
+end
+@enduml

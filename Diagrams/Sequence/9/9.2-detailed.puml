@@ -1,0 +1,40 @@
+@startuml
+title Bank Rewards Net Benefit Calculator (US 9.2 / UC 36 extends UC 35) - Detailed
+autonumber
+
+actor "User" as U
+boundary "Mobile App" as App
+control "Installment Service" as IS
+participant "Debt & Installment\nRisk Agent" as DA <<AI Agent>>
+database "Database" as DB
+
+U -> App : Open installment plan > "Rewards vs Fees"
+activate App
+App -> IS : GET /installments/{id}/net-benefit
+activate IS
+IS -> DB : Load plan (amount, months, admin fees, interest)
+DB --> IS : Plan
+IS -> DB : Load card + bank reward template\n(e.g. points per EGP, cashback %, point value)
+DB --> IS : Template
+alt No reward template for this bank / card
+  IS --> App : Template missing
+  App --> U : Ask user to enter reward rate manually
+else Template found
+  IS -> DA : Calculate net benefit (plan, template)
+  activate DA
+  DA -> DA : rewards = points x point value + cashback
+  DA -> DA : overhead = admin fees + interest
+  DA -> DA : net = rewards - overhead
+  DA --> IS : Rewards, overhead, net benefit
+  deactivate DA
+  IS -> DB : Save calculation on plan
+  IS --> App : Result
+  alt net > 0
+    App --> U : Green: "Rewards cover the fees, you gain X EGP"
+  else net <= 0
+    App --> U : Red: "Fees are higher by X EGP"
+  end
+end
+deactivate IS
+deactivate App
+@enduml

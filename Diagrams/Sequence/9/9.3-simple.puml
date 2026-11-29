@@ -1,0 +1,20 @@
+@startuml
+title Get AI Debt Payoff Strategy (US 9.3) - Simple
+
+actor "User" as U
+participant "Mobile App" as App
+participant "Backend Server" as API
+participant "AI Debt Risk Agent" as AI
+database "Database" as DB
+
+U -> App : Tap "Make my payoff plan"
+App -> API : Request payoff plan
+API -> DB : Get all card debts & installments
+DB --> API : Debts
+API -> AI : Rank debts
+AI -> AI : Tier 1 = deadlines coming soon
+AI -> AI : Tier 2 = highest interest first
+AI --> API : Ordered payoff plan
+API --> App : Plan
+App --> U : Show what to pay first and how much
+@enduml

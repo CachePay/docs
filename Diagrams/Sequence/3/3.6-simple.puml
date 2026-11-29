@@ -1,0 +1,22 @@
+@startuml
+title Daily Safe-to-Spend Amount (US 3.6) - Simple
+
+actor "User" as U
+participant "Mobile App" as App
+participant "Backend Server" as API
+participant "AI Cash-Flow Agent" as AI
+database "Database" as DB
+
+U -> App : Open a category (e.g. Restaurants)
+App -> API : Get safe-to-spend for this category
+API -> DB : Get remaining budget & days left in salary cycle
+DB --> API : Remaining amount, days left
+API -> AI : Calculate daily safe-to-spend
+AI --> API : Daily limit
+API --> App : Daily limit
+App --> U : Show "You can spend X EGP per day"
+
+== Next day ==
+API -> AI : Recalculate after yesterday's spending
+AI -> DB : Save new daily limit (lower if user overspent)
+@enduml

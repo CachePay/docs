@@ -1,0 +1,52 @@
+@startuml
+title Review Subscription Price Hike (US 3.4 / UC 19 extends UC 18) - Detailed
+autonumber
+
+actor "User" as U
+boundary "Mobile App" as App
+participant "Subscription Agent" as SA <<AI Agent>>
+control "Subscription Service" as SS
+control "Budget Service" as BS
+database "Database" as DB
+
+== Detection (in background) ==
+SA -> DB : Load subscription (last amount, currency)
+activate SA
+DB --> SA : Previous amount
+SA -> SA : Compare new charge with previous amount
+alt Charge is in a foreign currency AND difference is only exchange-rate change
+  SA -> SA : Ignore (not a real price hike)
+else New amount is higher than previous period
+  SA -> DB : Save price history (old rate, new rate, delta, date)
+  SA -> DB : Set status badge = "Price Increase"
+  note right of SA
+  In-app only.
+  No push notification is sent (US 3.4).
+  end note
+end
+deactivate SA
+
+== User review ==
+U -> App : Open Subscriptions (sees "Price Increase" badge)
+activate App
+App -> SS : GET /subscriptions/{id}/price-change
+activate SS
+SS -> DB : Load price history
+DB --> SS : Old rate, new rate, delta
+SS --> App : Price change breakdown
+deactivate SS
+App --> U : Show old vs new price, monthly & yearly difference
+alt User taps "Accept into budget"
+  App -> SS : POST /subscriptions/{id}/accept-price
+  activate SS
+  SS -> DB : Update subscription amount, clear badge
+  SS -> BS : Recalculate future budget projections
+  BS -> DB : Save updated projections
+  SS --> App : 200 OK
+  deactivate SS
+  App --> U : Budget projection updated
+else User decides to cancel the service
+  App --> U : Show provider cancellation steps & link
+end
+deactivate App
+@enduml

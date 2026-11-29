@@ -1,0 +1,51 @@
+@startuml
+title Hybrid Risk Debt Optimization (US 9.3 / UC 37) - Detailed
+autonumber
+
+actor "User" as U
+boundary "Mobile App" as App
+control "Debt Service" as DS
+participant "Debt & Installment\nRisk Agent" as DA <<AI Agent>>
+participant "Cash-Flow Agent" as CF <<AI Agent>>
+participant "Verification Agent" as VER <<AI Agent>>
+control "Notification Service" as NS
+database "Database" as DB
+
+U -> App : Debts > "Get payoff strategy"
+activate App
+App -> DS : POST /debts/strategy
+activate DS
+DS -> DB : Load active debts (balance, APR, min payment,\ngrace period end, penalty fee)
+DB --> DS : Debts
+alt Fewer than 2 active debts
+  DS --> App : Not enough debts to rank
+  App --> U : Show simple payment reminder instead
+else 2 or more debts
+  DS -> DA : Optimize payoff (debts)
+  activate DA
+  DA -> CF : How much can the user pay per month?
+  activate CF
+  CF -> DB : Income, fixed bills, safe-to-spend
+  CF --> DA : Available for debt = 6,000 EGP/month
+  deactivate CF
+  DA -> DA : Tier 1 = grace period ends soon / penalty risk\n(sorted by nearest deadline)
+  DA -> DA : Tier 2 = Avalanche method\n(remaining debts by highest interest)
+  DA -> DA : Allocate monthly amount: minimums first,\nthen extra to top-ranked debt
+  DA -> VER : Verify plan (sums, no missed minimums)
+  activate VER
+  VER --> DA : Approved
+  deactivate VER
+  DA --> DS : Prioritized action plan + payoff dates + interest saved
+  deactivate DA
+  DS -> DB : Save plan
+  DS --> App : Plan
+  App --> U : Ranked list (Tier 1 / Tier 2), amounts,\npayoff date & interest saved
+  opt User taps "Follow this plan"
+    App -> DS : Activate plan
+    DS -> NS : Schedule deadline reminders (7d, 3d, 24h, due day)
+    ref over NS : Debt Deadline Notifications (US 5.1)
+  end
+end
+deactivate DS
+deactivate App
+@enduml

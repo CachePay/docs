@@ -1,0 +1,50 @@
+@startuml
+title Unusual Transaction & Anomaly Detection (US 5.2) - Detailed
+autonumber
+
+actor "User" as U
+box "Mobile App (on device)" #White
+  boundary "Mobile App" as App
+  participant "Anomaly Model\n(Isolation Forest + Z-score)" as AM <<AI>>
+end box
+control "Transaction Service" as TS
+control "Notification Service" as NS
+database "Database" as DB
+
+App -> AM : New transaction (amount, merchant, time, category)
+activate AM
+AM -> AM : Z-score of amount vs category baseline
+AM -> AM : Duplicate check (same amount & merchant within minutes)
+AM -> AM : Unusual time / new merchant / location check
+alt Score above threshold OR duplicate pattern
+  AM --> App : Anomaly (type, reason, confidence)
+  deactivate AM
+  App -> TS : POST /transactions/{id}/flag (reason, confidence)
+  activate TS
+  TS -> DB : Save flag (status = NEEDS_REVIEW)
+  TS -> NS : High-priority security alert
+  deactivate TS
+  note right of NS
+  Critical alert: bypasses quiet hours
+  and the daily limit (US 5.16, 5.17)
+  end note
+  NS --> U : Push "Unusual transaction: 4,800 EGP at ..."
+  U -> App : Open alert
+  activate App
+  App --> U : Options: Confirm Legitimate / Flag as Duplicate / Review Card Security
+  alt Confirm Legitimate
+    App -> TS : PATCH flag (status = LEGITIMATE)
+    TS -> DB : Clear flag, add to user's normal baseline
+  else Flag as Duplicate
+    App -> TS : PATCH flag (status = DUPLICATE)
+    TS -> DB : Exclude duplicate from totals & budgets
+  else Review Card Security
+    App --> U : Show bank hotline & steps to freeze card
+    App -> TS : PATCH flag (status = BANK_INQUIRY)
+  end
+  deactivate App
+else Normal transaction
+  AM --> App : No anomaly
+  deactivate AM
+end
+@enduml

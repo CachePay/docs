@@ -1,0 +1,59 @@
+@startuml
+title Invite Kid Sub-Account (US 1.2 / UC 2) - Detailed
+autonumber
+
+actor "Parent (Primary User)" as P
+actor "Kid" as K
+boundary "Mobile App" as App
+control "Household Service" as HH
+control "Auth Service" as Auth
+control "Notification Service" as NS
+database "Database" as DB
+
+== Generate invitation ==
+P -> App : Household settings > Invite member (role = Kid)
+activate App
+App -> HH : POST /household/invites (role = Kid)
+activate HH
+loop Until the code is unique
+  HH -> HH : Generate random 6-character code
+  HH -> DB : Check code is not in use
+end
+HH -> DB : Save invite (code, role = Kid, expiresAt = now + 48h)
+HH --> App : Invite code + invitation link
+deactivate HH
+App --> P : Show code / share link
+deactivate App
+P -> K : Share code or link
+
+== Kid joins ==
+K -> App : Register (name, kid email, password, invite code)
+activate App
+App -> Auth : POST /auth/register-with-invite
+activate Auth
+Auth -> HH : Validate invite code
+HH -> DB : Find invite by code
+DB --> HH : Invite (role, expiresAt, used?)
+alt Code not found, already used, or expired (more than 48h)
+  HH --> Auth : Invalid invite
+  Auth --> App : 400 Invalid or expired code
+  App --> K : Show error + "Ask your parent for a new code"
+else Code is valid
+  HH --> Auth : Valid (householdId, role = Kid)
+  Auth -> DB : Create user (role = Kid)
+  Auth -> HH : Link kid to household
+  HH -> DB : Save link + default spend caps + parent monitoring ON
+  HH -> DB : Mark invite as used
+  Auth --> App : 201 Created + access token
+  App --> K : Open kid-friendly dashboard
+  HH -> NS : Kid joined event
+  NS --> P : "Your kid joined the household"
+end
+deactivate Auth
+deactivate App
+
+note over P, DB
+Later: SMS from the kid's phone updates the kid's ledger,
+and the parent gets alerts when a spend cap is exceeded.
+end note
+@enduml

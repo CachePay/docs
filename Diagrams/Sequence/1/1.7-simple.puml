@@ -1,0 +1,26 @@
+@startuml
+title Graduate Account with Bank Card (US 1.7) - Simple
+
+actor "Teen (Kid Sub-Account)" as T
+actor "Parent (Primary User)" as P
+participant "Mobile App" as App
+participant "Backend Server" as API
+database "Database" as DB
+
+T -> App : Link my own bank card
+T -> App : Tap "Graduate / Detach with Personal Card"
+App -> API : Graduation request
+API -> DB : Check card is verified and in my legal name
+alt Card is valid
+  opt Teen is a minor
+    API --> P : Notify parent about graduation
+  end
+  ref over App, API, DB : Detach Account from Family (US 1.4)
+  API -> DB : Turn account into standalone primary account
+  API --> App : Graduation complete
+  App --> T : Full adult account, history kept
+else Card not verified or name does not match
+  API --> App : Graduation rejected
+  App --> T : Show reason
+end
+@enduml

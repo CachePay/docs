@@ -1,0 +1,20 @@
+@startuml
+title AI Narrative Report Summary (US 7.3) - Simple
+
+actor "User" as U
+participant "Mobile App" as App
+participant "Backend Server" as API
+participant "AI Writer (LLM)" as AI
+database "Database" as DB
+
+API -> DB : End of week / month: build report numbers
+DB --> API : Report tables
+API -> AI : Summarize these numbers in 2 sentences
+AI --> API : Short text summary
+API -> DB : Save report + summary
+API --> U : "Your monthly report is ready"
+U -> App : Open report
+App -> API : Get report
+API --> App : Report + summary
+App --> U : Show summary at top of report
+@enduml

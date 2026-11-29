@@ -1,0 +1,26 @@
+@startuml
+title Detach Account from Family (US 1.4) - Simple
+
+actor "Sub-Account User\n(Partner / Teen)" as U
+actor "Parent (Primary User)" as P
+participant "Mobile App" as App
+participant "Backend Server" as API
+database "Database" as DB
+
+U -> App : Tap "Detach from household"
+App --> U : Ask for password / 2FA
+U -> App : Enter password / 2FA code
+App -> API : Detach request
+API -> DB : Verify password / 2FA
+alt Verification passed
+  API -> DB : Remove household link
+  API -> DB : Remove parent access to all my transactions
+  API -> DB : Make account independent (keep my history)
+  API --> App : Detached successfully
+  App --> U : Show independent account
+  API --> P : Notify "Member left the household"
+else Verification failed
+  API --> App : Wrong password / code
+  App --> U : Show error, account stays linked
+end
+@enduml

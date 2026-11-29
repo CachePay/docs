@@ -1,0 +1,57 @@
+@startuml
+title Proactive Personalized AI Recommendation Nudges (US 5.11 / UC 34) - Detailed
+autonumber
+
+actor "User" as U
+boundary "Mobile App" as App
+participant "Scheduler" as SCH <<System>>
+participant "Recommendation Agent" as RA <<AI Agent>>
+participant "Expense Analysis Agent" as EA <<AI Agent>>
+participant "Verification Agent" as VA <<AI Agent>>
+control "Action Card Service" as AC
+control "Notification Service" as NS
+database "Database" as DB
+
+SCH -> RA : Weekly recommendation job
+activate RA
+RA -> EA : Find spending patterns
+activate EA
+EA -> DB : Read transactions, subscriptions, budgets
+DB --> EA : Data
+EA --> RA : Patterns (e.g. daily coffee 1,200 EGP/month,\nhigher streaming tier unused)
+deactivate EA
+RA -> RA : Create suggestion + expected saving
+RA -> VA : Verify numbers & check user constraints
+activate VA
+alt Verification failed (wrong math or breaks a rule)
+  VA --> RA : Rejected
+  deactivate VA
+  RA -> RA : Drop suggestion
+else Verified
+  VA --> RA : Approved
+  deactivate VA
+  RA -> AC : Create Action Card (status = PENDING)
+  AC -> DB : Save card
+  AC -> NS : Nudge notification linked to card
+  ref over NS : Notification Dispatch (US 5.14)
+end
+deactivate RA
+
+U -> App : Tap nudge
+activate App
+App -> AC : GET /action-cards/{id}
+AC --> App : Card (suggestion, expected saving)
+App --> U : Show interactive Action Card
+alt Accept
+  U -> App : Tap Accept
+  ref over App, AC, DB : Approve AI Action Card (US 7.2)
+else Snooze
+  U -> App : Tap Snooze
+  App -> AC : PATCH status = SNOOZED (remind in 3 days)
+else Dismiss
+  U -> App : Tap Dismiss + reason
+  App -> AC : PATCH status = DISMISSED + feedback
+  AC -> DB : Save feedback for future recommendations
+end
+deactivate App
+@enduml

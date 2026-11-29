@@ -1,0 +1,26 @@
+@startuml
+title Audit Idle / Ghost Subscriptions (US 3.7) - Simple
+
+actor "User" as U
+participant "Mobile App" as App
+participant "Backend Server" as API
+participant "AI Subscription Agent" as AI
+database "Database" as DB
+
+API -> AI : Daily idle subscription check
+AI -> DB : Get subscriptions & related activity
+DB --> AI : Data
+loop For each subscription
+  alt No related activity in last 90 days
+    AI -> DB : Tag as "Potentially Idle"
+  end
+end
+
+U -> App : Open subscriptions audit
+App -> API : Get idle subscriptions
+API -> DB : Load idle list + money spent since last use
+API --> App : Idle subscriptions
+App --> U : Show idle services & wasted money
+U -> App : Choose one to cancel
+App --> U : Show cancellation steps
+@enduml

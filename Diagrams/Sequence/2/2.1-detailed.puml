@@ -1,0 +1,57 @@
+@startuml
+title Log Manual Expense + Attach Receipt Later (US 2.1 / UC 8, UC 9) - Detailed
+autonumber
+
+actor "User" as U
+boundary "Mobile App" as App
+control "Transaction Service" as TS
+control "Budget Service" as BS
+control "Notification Service" as NS
+database "Database" as DB
+participant "File Storage" as FS <<External>>
+
+U -> App : Tap "+" > Manual expense
+U -> App : Enter amount, date, category, payment method
+opt "Add receipt later" toggle is ON
+  App -> App : receiptStatus = PENDING
+end
+U -> App : Tap Save
+activate App
+App -> App : Validate (amount > 0, date not in future, category chosen)
+alt Validation failed
+  App --> U : Highlight invalid fields
+else Valid input
+  App -> TS : POST /transactions (amount, date, category, method, receiptStatus)
+  activate TS
+  TS -> DB : Insert transaction
+  DB --> TS : transactionId
+  TS -> BS : Expense added (category, amount)
+  activate BS
+  BS -> DB : Update spent amount for current salary cycle
+  BS -> BS : Calculate usage % of category limit
+  opt Usage crossed the user's warning threshold or 100%
+    BS -> NS : Budget alert (category, usage %)
+    ref over NS : Notification Dispatch (US 5.14)
+  end
+  deactivate BS
+  TS --> App : 201 Created
+  deactivate TS
+  App --> U : Expense shown in ledger\n(+ "Pending Receipt" badge if tagged)
+end
+deactivate App
+
+== Later: Attach Receipt (UC 9 extends UC 8) ==
+U -> App : Open transaction with "Pending Receipt" badge
+U -> App : Tap "Attach Receipt" (camera or gallery)
+activate App
+App -> App : Compress image
+App -> TS : POST /transactions/{id}/receipt (image)
+activate TS
+TS -> FS : Store image
+FS --> TS : Image URL
+TS -> DB : Save receipt URL, receiptStatus = ATTACHED
+TS --> App : 200 OK
+deactivate TS
+App --> U : Badge removed, receipt visible in details
+deactivate App
+@enduml

@@ -1,0 +1,22 @@
+@startuml
+title Rewards vs. Fees on Installments (US 9.2) - Simple
+
+actor "User" as U
+participant "Mobile App" as App
+participant "Backend Server" as API
+participant "AI Debt & Installment Agent" as AI
+database "Database" as DB
+
+U -> App : Open installment plan > "Net benefit"
+App -> API : Calculate net benefit
+API -> DB : Get plan, card & bank reward rules
+DB --> API : Data
+API -> AI : Compare rewards with fees
+AI --> API : Net benefit (rewards - fees)
+API --> App : Result
+alt Rewards are more than fees
+  App --> U : "You gain X EGP"
+else Fees are more than rewards
+  App --> U : "This plan costs you X EGP extra"
+end
+@enduml

@@ -1,0 +1,50 @@
+@startuml
+title Scan & Split Receipt with Camera (US 2.9 / UC 16) - Detailed
+autonumber
+
+actor "User" as U
+box "Mobile App (on device)" #White
+  boundary "Camera / Scan Screen" as App
+  participant "OCR Vision Model\n(TFLite, Arabic + English)" as OCR <<AI>>
+end box
+control "Transaction Service" as TS
+participant "Categorization Agent" as CA <<AI Agent>>
+database "Database" as DB
+participant "File Storage" as FS <<External>>
+
+U -> App : Capture or upload receipt photo
+activate App
+App -> App : Crop, straighten & enhance image
+App -> OCR : Analyze image
+activate OCR
+OCR --> App : JSON {merchant, date, tax, total, items[name, price], confidence}
+deactivate OCR
+alt Low confidence / image unreadable
+  App --> U : "Receipt not clear, please retake the photo"
+else Receipt read successfully
+  App -> TS : POST /categorize/items (merchant, item names)
+  TS -> CA : Suggest category per item
+  CA --> TS : Suggested categories
+  TS --> App : Suggestions
+  App --> U : Split screen with items + suggested categories
+  loop For each item or group of items
+    U -> App : Assign / change category (e.g. Groceries, Household)
+  end
+  App -> App : Check items + tax = receipt total
+  opt Totals do not match
+    App --> U : Show difference and let user fix amount
+  end
+  U -> App : Tap Save
+  App -> TS : POST /transactions/split (header, lines, image)
+  activate TS
+  TS -> FS : Store receipt image
+  FS --> TS : Image URL
+  TS -> DB : Insert parent transaction (total, merchant, image)
+  TS -> DB : Insert split lines (one per category)
+  ref over TS : Budget update per category + Notification Dispatch (US 5.14)
+  TS --> App : 201 Created
+  deactivate TS
+  App --> U : Receipt saved and split across categories
+end
+deactivate App
+@enduml

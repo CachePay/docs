@@ -1,0 +1,21 @@
+@startuml
+title Log Expense by Voice Note (US 2.8) - Simple
+
+actor "User" as U
+participant "Mobile App" as App
+participant "Backend Server" as API
+participant "Voice AI\n(Speech-to-Text + NLP)" as AI
+database "Database" as DB
+
+U -> App : Tap mic and speak (max 60 seconds)
+App -> API : Send voice recording
+API -> AI : Convert speech to expense items
+AI --> API : List of items (merchant, amount, category)
+API --> App : Extracted items
+App --> U : Show confirmation sheet
+U -> App : Edit if needed and tap Confirm
+App -> API : Save all items
+API -> DB : Insert transactions
+API --> App : Saved
+App --> U : Expenses added to ledger
+@enduml

@@ -1,0 +1,101 @@
+@startuml class-diagram-types
+!include ../style.iuml
+hide empty methods
+set separator none
+skinparam ranksep 20
+skinparam nodesep 45
+title Qersh MVP - Class Diagram (Value Object and Enumerations)
+
+package "Qersh.Domain.Common" {
+  class Money <<record>> {
+    + Amount : decimal
+    + Currency : string = "EGP"
+    --
+    + {static} Zero(currency : string = "EGP") : Money
+  }
+  enum Language <<enumeration>> {
+    En
+    Ar
+  }
+  enum UserStatus <<enumeration>> {
+    Active
+    PendingDeletion
+    Deactivated
+  }
+  enum BillingCycle <<enumeration>> {
+    Monthly
+    Yearly
+  }
+
+  enum AccountType <<enumeration>> {
+    BankAccount
+    Card
+    EWallet
+    Cash
+  }
+  enum CategoryKind <<enumeration>> {
+    Expense
+    Income
+    Transfer
+  }
+  enum TransactionType <<enumeration>> {
+    Expense
+    Income
+  }
+
+  enum IngestionSource <<enumeration>> {
+    Manual
+    Sms
+    Ocr
+  }
+  enum CategorySource <<enumeration>> {
+    User
+    VendorRule
+    Default
+  }
+  enum Institution <<enumeration>> {
+    None
+    CIB
+    NBE
+    BanqueMisr
+    QNB
+    HSBC
+    AlexBank
+    AAIB
+    BanqueDuCaire
+    InstaPay
+    VodafoneCash
+    OrangeCash
+    EtisalatCash
+    WePay
+    Other
+  }
+}
+
+' grid layout: three columns
+Money -[hidden]down- Language
+Language -[hidden]down- UserStatus
+UserStatus -[hidden]down- Institution
+AccountType -[hidden]down- CategoryKind
+CategoryKind -[hidden]down- TransactionType
+TransactionType -[hidden]down- BillingCycle
+IngestionSource -[hidden]down- CategorySource
+Money -[hidden]right- AccountType
+AccountType -[hidden]right- IngestionSource
+
+legend bottom left
+  |= Type |= Used by (property) |
+  | Money | Account.Balance, Budget.Limit, Transaction.Amount, Receipt.Total, Subscription.Amount |
+  | Language | User.PreferredLanguage |
+  | UserStatus | User.Status |
+  | AccountType | Account.Type |
+  | Institution | Account.Institution |
+  | CategoryKind | Category.Kind |
+  | TransactionType | Transaction.Type |
+  | IngestionSource | Transaction.Source |
+  | CategorySource | Transaction.CategorySource |
+  | BillingCycle | Subscription.Cycle |
+  Money: exact decimal, stored as numeric(18,4) + currency code. No floating point.
+  Enumerations are stored in the database as text.
+endlegend
+@enduml

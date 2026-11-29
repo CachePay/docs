@@ -1,0 +1,42 @@
+' Shared look for ERD + class diagrams: matches the PlantUML default used by the sequence diagrams.
+skinparam dpi 150
+skinparam shadowing false
+skinparam roundCorner 4
+skinparam linetype polyline
+skinparam nodesep 60
+skinparam ranksep 80
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam titleFontName Arial
+skinparam titleFontSize 14
+skinparam titleFontStyle bold
+skinparam ArrowColor #181818
+skinparam ArrowThickness 1
+skinparam ArrowFontSize 11
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #E2E2F0
+  BorderColor #181818
+  BorderThickness 1
+  HeaderBackgroundColor #E2E2F0
+  FontStyle bold
+  AttributeFontSize 11
+  StereotypeFontSize 10
+  StereotypeFontStyle italic
+}
+skinparam package {
+  BackgroundColor transparent
+  BorderColor #181818
+  FontStyle bold
+}
+skinparam legend {
+  BackgroundColor #FEFECE
+  BorderColor #181818
+  FontSize 11
+}
+hide circle
+
+' Print-safe key markers (no colour needed)
+!define PK(x) <b><u>x</u></b>
+!define FK(x) <i>x</i>
+!define PKFK(x) <b><u><i>x</i></u></b>

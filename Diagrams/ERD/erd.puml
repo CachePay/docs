@@ -1,0 +1,153 @@
+@startuml erd
+!include ../style.iuml
+hide methods
+hide stereotypes
+title Qersh MVP - Entity Relationship Diagram (Domain Tables)
+
+entity "Users" as users {
+  PK(Id) : uuid
+  --
+  * FirstName : varchar
+  * LastName : varchar
+  * Email : varchar <<UK>>
+  * DateOfBirth : date
+  * PreferredLanguage : text
+  * Status : text
+  PurgeScheduledAtUtc : timestamptz
+  * CreatedAtUtc : timestamptz
+}
+
+entity "AspNetUsers" as aspnet {
+  PK(Id) : uuid
+  --
+  <i>Identity auth tables</i>
+  <i>(see erd-identity)</i>
+}
+
+entity "Accounts" as accounts {
+  PK(Id) : uuid
+  --
+  * FK(UserId) : uuid
+  * Name : varchar
+  * Type : text
+  * Institution : text
+  Last4Digits : varchar(4)
+  * Balance_Amount : numeric(18,4)
+  * Balance_Currency : char(3)
+  * IsArchived : boolean
+}
+
+entity "Categories" as categories {
+  PK(Id) : uuid
+  --
+  * FK(UserId) : uuid
+  Key : varchar
+  * NameEn : varchar
+  * NameAr : varchar
+  * Icon : varchar
+  * Color : varchar(7)
+  * Kind : text
+  * IsSystem : boolean
+  * IsArchived : boolean
+}
+
+entity "Budgets" as budgets {
+  PK(Id) : uuid
+  --
+  * FK(UserId) : uuid
+  * FK(CategoryId) : uuid <<UK>>
+  * Limit_Amount : numeric(18,4)
+  * Limit_Currency : char(3)
+  * CycleStartDay : int
+  * WarnAtPercent : int
+}
+
+entity "Transactions" as transactions {
+  PK(Id) : uuid
+  --
+  * FK(UserId) : uuid
+  * FK(AccountId) : uuid
+  * FK(CategoryId) : uuid
+  FK(LocationId) : uuid
+  FK(SubscriptionId) : uuid
+  * Type : text
+  * Amount_Amount : numeric(18,4)
+  * Amount_Currency : char(3)
+  Vendor : varchar
+  Note : varchar
+  * OccurredAtUtc : timestamptz
+  * Source : text
+  * CategorySource : text
+  SourceHash : varchar <<UK>>
+  TransferPairId : uuid
+  * IsPendingReceipt : boolean
+}
+
+entity "Locations" as locations {
+  PK(Id) : uuid
+  --
+  * Latitude : numeric(9,6)
+  * Longitude : numeric(9,6)
+  Address : varchar
+}
+
+entity "Receipts" as receipts {
+  PK(Id) : uuid
+  --
+  * FK(TransactionId) : uuid <<UK>>
+  * ImageKey : varchar
+  Merchant : varchar
+  Total_Amount : numeric(18,4)
+  Total_Currency : char(3)
+  * ScannedAtUtc : timestamptz
+}
+
+entity "VendorRules" as rules {
+  PK(Id) : uuid
+  --
+  FK(UserId) : uuid
+  * Pattern : varchar
+  FK(CategoryId) : uuid
+  DefaultCategoryKey : varchar
+}
+
+entity "Subscriptions" as subs {
+  PK(Id) : uuid
+  --
+  * FK(UserId) : uuid
+  FK(CategoryId) : uuid
+  FK(AccountId) : uuid
+  * Name : varchar
+  * Amount_Amount : numeric(18,4)
+  * Amount_Currency : char(3)
+  * Cycle : text
+  * NextDueDate : date
+  * IsActive : boolean
+}
+
+' ---------- relationships (direction hints shape the layout) ----------
+aspnet ||.right.|| users : same Id
+users ||--o{ accounts : owns
+users ||--o{ categories : owns
+users ||--o{ subs : tracks
+users |o--o{ rules : learns
+users ||---o{ budgets : sets
+users ||---o{ transactions : records
+
+accounts ||--o{ transactions : holds
+categories ||--o{ transactions : classifies
+categories ||--o| budgets : limited by
+categories |o--o{ rules : targets
+categories |o--o{ subs : groups
+accounts |o--o{ subs : bills
+
+transactions }o--o| subs : pays
+transactions ||--o| receipts : proved by
+transactions }o--o| locations : tagged at
+
+legend bottom left
+  <b><u>Id</u></b> primary key    <i>Id</i> foreign key    <b>*</b> NOT NULL    <<UK>> unique
+  Money = <i>_Amount</i> numeric(18,4) + <i>_Currency</i> (default EGP). Enums stored as text.
+  UK pairs: Budgets (UserId, CategoryId), Transactions (UserId, SourceHash).
+endlegend
+@enduml

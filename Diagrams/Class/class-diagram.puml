@@ -1,0 +1,135 @@
+@startuml class-diagram
+!include ../style.iuml
+hide empty methods
+set separator none
+title Qersh MVP - Class Diagram (Domain Entities)
+
+package "Qersh.Domain.Entities" {
+  class User {
+    + Id : Guid
+    + FirstName : string
+    + LastName : string
+    + Email : string
+    + DateOfBirth : DateOnly
+    + PreferredLanguage : Language
+    + Status : UserStatus
+    + PurgeScheduledAtUtc : DateTime?
+    + CreatedAtUtc : DateTime
+  }
+
+  class Account {
+    + Id : Guid
+    + UserId : Guid
+    + Name : string
+    + Type : AccountType
+    + Institution : Institution
+    + Last4Digits : string?
+    + Balance : Money
+    + IsArchived : bool
+  }
+
+  class Category {
+    + Id : Guid
+    + UserId : Guid
+    + Key : string?
+    + NameEn : string
+    + NameAr : string
+    + Icon : string
+    + Color : string
+    + Kind : CategoryKind
+    + IsSystem : bool
+    + IsArchived : bool
+  }
+
+  class Budget {
+    + Id : Guid
+    + UserId : Guid
+    + CategoryId : Guid
+    + Limit : Money
+    + CycleStartDay : int
+    + WarnAtPercent : int
+  }
+
+  class Transaction {
+    + Id : Guid
+    + UserId : Guid
+    + AccountId : Guid
+    + CategoryId : Guid
+    + Type : TransactionType
+    + Amount : Money
+    + Vendor : string?
+    + Note : string?
+    + OccurredAtUtc : DateTime
+    + Source : IngestionSource
+    + CategorySource : CategorySource
+    + SourceHash : string?
+    + TransferPairId : Guid?
+    + LocationId : Guid?
+    + SubscriptionId : Guid?
+    + IsPendingReceipt : bool
+  }
+
+  class Location {
+    + Id : Guid
+    + Latitude : decimal
+    + Longitude : decimal
+    + Address : string?
+  }
+
+  class Receipt {
+    + Id : Guid
+    + TransactionId : Guid
+    + ImageKey : string
+    + Merchant : string?
+    + Total : Money?
+    + ScannedAtUtc : DateTime
+  }
+
+  class VendorRule {
+    + Id : Guid
+    + UserId : Guid?
+    + Pattern : string
+    + CategoryId : Guid?
+    + DefaultCategoryKey : string?
+  }
+
+  class Subscription {
+    + Id : Guid
+    + UserId : Guid
+    + Name : string
+    + Amount : Money
+    + Cycle : BillingCycle
+    + NextDueDate : DateOnly
+    + CategoryId : Guid?
+    + AccountId : Guid?
+    + IsActive : bool
+    --
+    + MonthlyCost : Money {readOnly}
+    + YearlyCost : Money {readOnly}
+  }
+}
+
+User "1" --> "0..*" Account : owns
+User "1" --> "0..*" Category : owns
+User "1" --> "0..*" Subscription : tracks
+User "0..1" --> "0..*" VendorRule : learns
+User "1" ---> "0..*" Budget : sets
+User "1" ---> "0..*" Transaction : records
+
+Account "1" --> "0..*" Transaction : holds
+Category "1" --> "0..*" Transaction : classifies
+Category "1" --> "0..1" Budget : limited by
+VendorRule "0..*" -left-> "0..1" Category : targets
+Subscription "0..*" -up-> "0..1" Category : grouped in
+Subscription "0..*" -up-> "0..1" Account : billed to
+
+Transaction "0..*" --> "0..1" Subscription : pays
+Transaction "1" *-- "0..1" Receipt : proved by
+Transaction "0..*" --> "0..1" Location : tagged at
+
+legend bottom left
+  Anemic entities: rules live in Application services + FluentValidation validators.
+  Every Id = Guid.CreateVersion7(). Money and enums: see class-diagram-types.
+  <b>-></b> association    <b>*--</b> composition (Receipt cannot exist without its Transaction)
+endlegend
+@enduml

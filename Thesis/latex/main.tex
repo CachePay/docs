@@ -36,9 +36,12 @@
 % ---------- front matter ----------
 \pagenumbering{roman}
 \input{chapters/titlepage}
+\begingroup
+\singlespacing          % keep each list on as few pages as possible
 \tableofcontents
-\listoffigures
+% \listoffigures        % enable once Ch3 adds the first figure (empty page until then)
 \listoftables
+\endgroup
 
 % ---------- chapters (GRAD I 7-chapter structure) ----------
 \clearpage

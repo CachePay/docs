@@ -1,40 +1,10 @@
 @startuml class-diagram
-title Qersh MVP - Class Diagram (Qersh.Domain)
-
-skinparam shadowing false
-skinparam roundCorner 8
-skinparam linetype polyline
-skinparam nodesep 70
-skinparam ranksep 85
-skinparam dpi 150
-skinparam defaultFontName "SansSerif"
-skinparam defaultFontSize 11
-skinparam titleFontSize 16
-skinparam titleFontStyle bold
-skinparam ArrowColor #475569
-skinparam ArrowThickness 1.1
-skinparam classAttributeIconSize 0
-skinparam class {
-  BackgroundColor #FFFFFF
-  BorderColor #0F766E
-  BorderThickness 1.2
-  HeaderBackgroundColor #CCFBF1
-  AttributeFontSize 10
-  StereotypeFontSize 9
-}
-skinparam class<<record>> {
-  BorderColor #B45309
-  HeaderBackgroundColor #FEF3C7
-}
-skinparam legend {
-  BackgroundColor #F8FAFC
-  BorderColor #CBD5E1
-  FontSize 10
-}
+!include ../style.iuml
 hide empty methods
 set separator none
+title Qersh MVP - Class Diagram (Domain Entities)
 
-package "Qersh.Domain.Entities" #FAFAFA {
+package "Qersh.Domain.Entities" {
   class User {
     + Id : Guid
     + FirstName : string

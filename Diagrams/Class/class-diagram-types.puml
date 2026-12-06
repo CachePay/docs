@@ -2,9 +2,9 @@
 !include ../style.iuml
 hide empty methods
 set separator none
-skinparam ranksep 20
-skinparam nodesep 45
-title Qersh MVP - Class Diagram (Value Object and Enumerations)
+skinparam ranksep 22
+skinparam nodesep 40
+title Qersh - Class Diagram (Value Object and Enumerations)
 
 package "Qersh.Domain.Common" {
   class Money <<record>> {
@@ -22,37 +22,11 @@ package "Qersh.Domain.Common" {
     PendingDeletion
     Deactivated
   }
-  enum BillingCycle <<enumeration>> {
-    Monthly
-    Yearly
-  }
-
   enum AccountType <<enumeration>> {
     BankAccount
     Card
     EWallet
     Cash
-  }
-  enum CategoryKind <<enumeration>> {
-    Expense
-    Income
-    Transfer
-  }
-  enum TransactionType <<enumeration>> {
-    Expense
-    Income
-  }
-
-  enum IngestionSource <<enumeration>> {
-    Manual
-    Sms
-    Ocr
-  }
-  enum CategorySource <<enumeration>> {
-    User
-    VendorRule
-    Ai
-    Default
   }
   enum Institution <<enumeration>> {
     None
@@ -71,22 +45,147 @@ package "Qersh.Domain.Common" {
     WePay
     Other
   }
+  enum CategoryKind <<enumeration>> {
+    Expense
+    Income
+    Transfer
+  }
+  enum TransactionType <<enumeration>> {
+    Expense
+    Income
+  }
+  enum IngestionSource <<enumeration>> {
+    Manual
+    Sms
+    Ocr
+    Voice
+    Import
+  }
+  enum CategorySource <<enumeration>> {
+    User
+    VendorRule
+    Ai
+    Default
+  }
+  enum BillingCycle <<enumeration>> {
+    Monthly
+    Yearly
+  }
+  enum Frequency <<enumeration>> {
+    Weekly
+    BiWeekly
+    Monthly
+    Yearly
+  }
+  enum HouseholdRole <<enumeration>> {
+    Primary
+    Partner
+    Kid
+  }
+  enum InvitationStatus <<enumeration>> {
+    Pending
+    Accepted
+    Expired
+    Revoked
+  }
+  enum CashAuditResult <<enumeration>> {
+    Confirmed
+    Adjusted
+  }
+  enum ImportFileKind <<enumeration>> {
+    Csv
+    Excel
+    Pdf
+  }
+  enum ImportStatus <<enumeration>> {
+    Preview
+    Imported
+    Failed
+    Undone
+  }
+  enum RolloverMode <<enumeration>> {
+    None
+    NextPeriod
+    Category
+    Goal
+  }
+  enum SubscriptionSource <<enumeration>> {
+    Manual
+    Detected
+  }
+  enum GoalMode <<enumeration>> {
+    TargetDate
+    FixedContribution
+  }
+  enum GoalStatus <<enumeration>> {
+    Active
+    Paused
+    Completed
+    Cancelled
+  }
+  enum ContributionKind <<enumeration>> {
+    Deposit
+    Withdrawal
+  }
+  enum NotificationType <<enumeration>> {
+    BudgetApproaching
+    BudgetExceeded
+    SpendingSpike
+    BillDue
+    SubscriptionRenewal
+    LowBalancePredicted
+    UnusualTransaction
+    GoalMilestone
+    GoalBehind
+    WeeklySummary
+    MonthlyReport
+    KidLimitExceeded
+    AccountDetached
+  }
+  enum NotificationPriority <<enumeration>> {
+    Normal
+    Critical
+  }
+  enum FlagKind <<enumeration>> {
+    Unusual
+    Duplicate
+  }
+  enum FlagStatus <<enumeration>> {
+    Open
+    ConfirmedNormal
+    ReportedFraud
+  }
 }
 
-' grid layout: three columns
-Money -[hidden]down- Language
-Language -[hidden]down- UserStatus
-UserStatus -[hidden]down- Institution
-AccountType -[hidden]down- CategoryKind
-CategoryKind -[hidden]down- TransactionType
-TransactionType -[hidden]down- BillingCycle
-IngestionSource -[hidden]down- CategorySource
-Money -[hidden]right- AccountType
-AccountType -[hidden]right- IngestionSource
+' grid layout
+Money -[hidden]down- CategoryKind
+CategoryKind -[hidden]down- Frequency
+Frequency -[hidden]down- ImportStatus
+ImportStatus -[hidden]down- ContributionKind
+Language -[hidden]down- TransactionType
+TransactionType -[hidden]down- HouseholdRole
+HouseholdRole -[hidden]down- RolloverMode
+RolloverMode -[hidden]down- NotificationType
+UserStatus -[hidden]down- IngestionSource
+IngestionSource -[hidden]down- InvitationStatus
+InvitationStatus -[hidden]down- SubscriptionSource
+SubscriptionSource -[hidden]down- NotificationPriority
+AccountType -[hidden]down- CategorySource
+CategorySource -[hidden]down- CashAuditResult
+CashAuditResult -[hidden]down- GoalMode
+GoalMode -[hidden]down- FlagKind
+Institution -[hidden]down- BillingCycle
+BillingCycle -[hidden]down- ImportFileKind
+ImportFileKind -[hidden]down- GoalStatus
+GoalStatus -[hidden]down- FlagStatus
+Money -[hidden]right- Language
+Language -[hidden]right- UserStatus
+UserStatus -[hidden]right- AccountType
+AccountType -[hidden]right- Institution
 
 legend bottom left
-  |= Type |= Used by (property) |
-  | Money | Account.Balance, Budget.Limit, Transaction.Amount, Receipt.Total, ReceiptItem.LineTotal, Subscription.Amount |
+  |= Type |= Used by (entity.property) |
+  | Money | every amount (21 properties), e.g. Account.Balance, Transaction.Amount, Budget.Limit, SavingsGoal.TargetAmount |
   | Language | User.PreferredLanguage |
   | UserStatus | User.Status |
   | AccountType | Account.Type |
@@ -94,9 +193,23 @@ legend bottom left
   | CategoryKind | Category.Kind |
   | TransactionType | Transaction.Type |
   | IngestionSource | Transaction.Source |
-  | CategorySource | Transaction.CategorySource, ReceiptItem.CategorySource |
-  | BillingCycle | Subscription.Cycle |
-  Money: exact decimal, stored as numeric(18,4) + currency code. No floating point.
-  Enumerations are stored in the database as text.
+  | CategorySource | ReceiptItem.CategorySource, Transaction.CategorySource |
+  | BillingCycle | Bill.Cycle, Subscription.Cycle |
+  | Frequency | HouseholdMember.AllowanceFrequency, SavingsGoal.Cadence |
+  | HouseholdRole | HouseholdMember.Role, Invitation.Role |
+  | InvitationStatus | Invitation.Status |
+  | CashAuditResult | CashAudit.Result |
+  | ImportFileKind | ImportBatch.FileKind |
+  | ImportStatus | ImportBatch.Status |
+  | RolloverMode | Budget.RolloverMode |
+  | SubscriptionSource | Subscription.Source |
+  | GoalMode | SavingsGoal.Mode |
+  | GoalStatus | SavingsGoal.Status |
+  | ContributionKind | GoalContribution.Kind |
+  | NotificationType | Notification.Type, NotificationTypeSetting.Type |
+  | NotificationPriority | Notification.Priority |
+  | FlagKind | TransactionFlag.Kind |
+  | FlagStatus | TransactionFlag.Status |
+  Money: exact decimal, stored as numeric(18,4) + currency code. No floating point. Enumerations are stored in the database as text.
 endlegend
 @enduml

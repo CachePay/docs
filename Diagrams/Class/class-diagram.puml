@@ -2,21 +2,11 @@
 !include ../style.iuml
 hide empty methods
 set separator none
-title Qersh MVP - Class Diagram (Domain Entities)
+skinparam nodesep 40
+skinparam ranksep 70
+title Qersh - Class Diagram (Domain Entities)
 
 package "Qersh.Domain.Entities" {
-  class User {
-    + Id : Guid
-    + FirstName : string
-    + LastName : string
-    + Email : string
-    + DateOfBirth : DateOnly
-    + PreferredLanguage : Language
-    + Status : UserStatus
-    + PurgeScheduledAtUtc : DateTime?
-    + CreatedAtUtc : DateTime
-  }
-
   class Account {
     + Id : Guid
     + UserId : Guid
@@ -27,10 +17,50 @@ package "Qersh.Domain.Entities" {
     + Balance : Money
     + IsArchived : bool
   }
-
+  class Bill {
+    + Id : Guid
+    + UserId : Guid
+    + Name : string
+    + Provider : string?
+    + ProviderAccountNumber : string?
+    + EstimatedAmount : Money
+    + Cycle : BillingCycle
+    + NextDueDate : DateOnly
+    + RemindDaysBefore : int
+    + CategoryId : Guid?
+    + AccountId : Guid?
+    + IsActive : bool
+    + IsDeleted : bool
+    + DeletedAtUtc : DateTime?
+  }
+  class Budget {
+    + Id : Guid
+    + UserId : Guid
+    + CategoryId : Guid
+    + Limit : Money
+    + CycleStartDay : int
+    + WarnAtPercent : int
+    + RolloverMode : RolloverMode
+    + RolloverCategoryId : Guid?
+    + RolloverGoalId : Guid?
+    + CarriedOver : Money
+    + CreatedByUserId : Guid?
+  }
+  class CashAudit {
+    + Id : Guid
+    + UserId : Guid
+    + AccountId : Guid
+    + AuditDate : DateOnly
+    + ExpectedBalance : Money
+    + CountedBalance : Money
+    + Result : CashAuditResult
+    + AdjustmentTransactionId : Guid?
+    + CheckedAtUtc : DateTime
+  }
   class Category {
     + Id : Guid
     + UserId : Guid
+    + ParentCategoryId : Guid?
     + Key : string?
     + NameEn : string
     + NameAr : string
@@ -40,16 +70,159 @@ package "Qersh.Domain.Entities" {
     + IsSystem : bool
     + IsArchived : bool
   }
-
-  class Budget {
+  class GoalContribution {
+    + Id : Guid
+    + GoalId : Guid
+    + Kind : ContributionKind
+    + Amount : Money
+    + Reason : string?
+    + TransactionId : Guid?
+    + OccurredAtUtc : DateTime
+    + IsDeleted : bool
+    + DeletedAtUtc : DateTime?
+  }
+  class GoalMilestone {
+    + Id : Guid
+    + GoalId : Guid
+    + Percent : int
+    + FirstReachedAtUtc : DateTime
+    + Notified : bool
+  }
+  class Household {
+    + Id : Guid
+    + Name : string
+    + OwnerId : Guid
+    + SharePrimaryWithPartner : bool
+    + CreatedAtUtc : DateTime
+  }
+  class HouseholdMember {
+    + Id : Guid
+    + HouseholdId : Guid
+    + UserId : Guid
+    + Role : HouseholdRole
+    + JoinedAtUtc : DateTime
+    + AllowanceAmount : Money?
+    + AllowanceFrequency : Frequency?
+    + SpendLimit : Money?
+  }
+  class ImportBatch {
     + Id : Guid
     + UserId : Guid
-    + CategoryId : Guid
-    + Limit : Money
-    + CycleStartDay : int
-    + WarnAtPercent : int
+    + AccountId : Guid
+    + FileName : string
+    + FileKind : ImportFileKind
+    + Status : ImportStatus
+    + RowCount : int
+    + ImportedCount : int
+    + DuplicatesSkipped : int
+    + CreatedAtUtc : DateTime
   }
-
+  class Invitation {
+    + Id : Guid
+    + HouseholdId : Guid
+    + Code : string
+    + Role : HouseholdRole
+    + InvitedEmail : string?
+    + ExpiresAtUtc : DateTime
+    + Status : InvitationStatus
+    + AcceptedByUserId : Guid?
+  }
+  class Location {
+    + Id : Guid
+    + Latitude : decimal
+    + Longitude : decimal
+    + Address : string?
+  }
+  class Notification {
+    + Id : Guid
+    + UserId : Guid
+    + Type : NotificationType
+    + Priority : NotificationPriority
+    + Title : string
+    + Body : string
+    + TargetType : string?
+    + TargetId : Guid?
+    + IsRead : bool
+    + PushedAtUtc : DateTime?
+    + CreatedAtUtc : DateTime
+  }
+  class NotificationPreference {
+    + UserId : Guid
+    + QuietStart : TimeOnly?
+    + QuietEnd : TimeOnly?
+    + DailyNonCriticalCap : int
+    + DefaultWarnPercent : int
+  }
+  class NotificationTypeSetting {
+    + Id : Guid
+    + UserId : Guid
+    + Type : NotificationType
+    + Enabled : bool
+  }
+  class Receipt {
+    + Id : Guid
+    + UserId : Guid
+    + ImageKey : string
+    + Merchant : string?
+    + Total : Money?
+    + ScannedAtUtc : DateTime
+    + IsDeleted : bool
+    + DeletedAtUtc : DateTime?
+  }
+  class ReceiptItem {
+    + Id : Guid
+    + ReceiptId : Guid
+    + Name : string
+    + Quantity : decimal
+    + LineTotal : Money
+    + CategoryId : Guid?
+    + CategorySource : CategorySource
+  }
+  class SavingsGoal {
+    + Id : Guid
+    + UserId : Guid
+    + Name : string
+    + TargetAmount : Money
+    + SavedAmount : Money
+    + Mode : GoalMode
+    + Cadence : Frequency
+    + TargetDate : DateOnly?
+    + PeriodicContribution : Money?
+    + LinkedAccountId : Guid?
+    + Status : GoalStatus
+    + CreatedAtUtc : DateTime
+    + IsDeleted : bool
+    + DeletedAtUtc : DateTime?
+  }
+  class Subscription {
+    + Id : Guid
+    + UserId : Guid
+    + Name : string
+    + Amount : Money
+    + Cycle : BillingCycle
+    + NextDueDate : DateOnly
+    + CategoryId : Guid?
+    + AccountId : Guid?
+    + IsActive : bool
+    + Source : SubscriptionSource
+    + IsTrial : bool
+    + TrialEndsAt : DateOnly?
+    + CancelUrl : string?
+    + LastActivityAt : DateTime?
+    + IsDeleted : bool
+    + DeletedAtUtc : DateTime?
+    --
+    + MonthlyCost : Money {readOnly}
+    + YearlyCost : Money {readOnly}
+  }
+  class SubscriptionPriceChange {
+    + Id : Guid
+    + SubscriptionId : Guid
+    + OldAmount : Money
+    + NewAmount : Money
+    + DetectedAtUtc : DateTime
+    + Accepted : bool
+  }
   class Transaction {
     + Id : Guid
     + UserId : Guid
@@ -66,36 +239,39 @@ package "Qersh.Domain.Entities" {
     + TransferPairId : Guid?
     + LocationId : Guid?
     + SubscriptionId : Guid?
+    + BillId : Guid?
+    + ImportBatchId : Guid?
     + ReceiptId : Guid?
     + IsPendingReceipt : bool
+    + IsDeleted : bool
+    + DeletedAtUtc : DateTime?
   }
-
-  class Location {
+  class TransactionFlag {
     + Id : Guid
-    + Latitude : decimal
-    + Longitude : decimal
-    + Address : string?
+    + TransactionId : Guid
+    + Kind : FlagKind
+    + Reason : string
+    + Status : FlagStatus
+    + CreatedAtUtc : DateTime
   }
-
-  class Receipt {
+  class TransactionShare {
     + Id : Guid
-    + UserId : Guid
-    + ImageKey : string
-    + Merchant : string?
-    + Total : Money?
-    + ScannedAtUtc : DateTime
+    + TransactionId : Guid
+    + PersonName : string
+    + Amount : Money
+    + SettledByTransactionId : Guid?
   }
-
-  class ReceiptItem {
+  class User {
     + Id : Guid
-    + ReceiptId : Guid
-    + Name : string
-    + Quantity : decimal
-    + LineTotal : Money
-    + CategoryId : Guid?
-    + CategorySource : CategorySource
+    + FirstName : string
+    + LastName : string
+    + Email : string
+    + DateOfBirth : DateOnly
+    + PreferredLanguage : Language
+    + Status : UserStatus
+    + PurgeScheduledAtUtc : DateTime?
+    + CreatedAtUtc : DateTime
   }
-
   class VendorRule {
     + Id : Guid
     + UserId : Guid?
@@ -103,48 +279,73 @@ package "Qersh.Domain.Entities" {
     + CategoryId : Guid?
     + DefaultCategoryKey : string?
   }
-
-  class Subscription {
-    + Id : Guid
-    + UserId : Guid
-    + Name : string
-    + Amount : Money
-    + Cycle : BillingCycle
-    + NextDueDate : DateOnly
-    + CategoryId : Guid?
-    + AccountId : Guid?
-    + IsActive : bool
-    --
-    + MonthlyCost : Money {readOnly}
-    + YearlyCost : Money {readOnly}
-  }
 }
 
+interface ISoftDeletable <<interface>> {
+    + IsDeleted : bool
+    + DeletedAtUtc : DateTime?
+}
+
+' ---- core ----
 User "1" --> "0..*" Account : owns
 User "1" --> "0..*" Category : owns
-User "1" --> "0..*" Subscription : tracks
-User "0..1" --> "0..*" VendorRule : learns
-User "1" ---> "0..*" Budget : sets
-User "1" ---> "0..*" Transaction : records
-
+User "1" --> "0..*" Transaction : records
 Account "1" --> "0..*" Transaction : holds
 Category "1" --> "0..*" Transaction : classifies
-Category "1" --> "0..1" Budget : limited by
-VendorRule "0..*" -left-> "0..1" Category : targets
-Subscription "0..*" -up-> "0..1" Category : grouped in
-Subscription "0..*" -up-> "0..1" Account : billed to
-
-Transaction "0..*" --> "0..1" Subscription : pays
-Transaction "1..*" --> "0..1" Receipt : split from
-Receipt "1" *-- "1..*" ReceiptItem : lists
-User "1" --> "0..*" Receipt : scans
-ReceiptItem "0..*" --> "0..1" Category : classified as
+Category "0..1" --> "0..*" Category : parent of
 Transaction "0..*" --> "0..1" Location : tagged at
 
+' ---- household ----
+User "1" --> "0..*" Household : owns
+Household "1" *-- "1..*" HouseholdMember : has
+User "1" --> "0..1" HouseholdMember : belongs as
+Household "1" *-- "0..*" Invitation : issues
+
+' ---- capture ----
+User "1" --> "0..*" Receipt : scans
+Transaction "1..*" --> "0..1" Receipt : split from
+Receipt "1" *-- "1..*" ReceiptItem : lists
+ReceiptItem "0..*" -up-> "0..1" Category : classified as
+User "0..1" --> "0..*" VendorRule : learns
+VendorRule "0..*" -up-> "0..1" Category : targets
+Account "1" --> "0..*" CashAudit : checked by
+Account "1" --> "0..*" ImportBatch : imported into
+Transaction "0..*" --> "0..1" ImportBatch : created by
+
+' ---- budgets & recurring ----
+User "1" --> "0..*" Budget : sets
+Category "1" --> "0..1" Budget : limited by
+Transaction "1" *-- "0..*" TransactionShare : shared as
+User "1" --> "0..*" Subscription : tracks
+Transaction "0..*" --> "0..1" Subscription : pays
+Subscription "1" *-- "0..*" SubscriptionPriceChange : price history
+User "1" --> "0..*" Bill : tracks
+Transaction "0..*" --> "0..1" Bill : pays
+
+' ---- goals ----
+User "1" --> "0..*" SavingsGoal : saves
+SavingsGoal "1" *-- "0..*" GoalContribution : receives
+GoalContribution "0..*" --> "0..1" Transaction : moves via
+SavingsGoal "1" *-- "0..4" GoalMilestone : reaches
+
+' ---- notifications & flags ----
+User "1" --> "0..*" Notification : receives
+User "1" --> "0..1" NotificationPreference : configures
+User "1" --> "0..*" NotificationTypeSetting : configures
+Transaction "1" *-- "0..*" TransactionFlag : flagged by
+
+' ---- soft delete ----
+Bill ..|> ISoftDeletable
+GoalContribution ..|> ISoftDeletable
+Receipt ..|> ISoftDeletable
+SavingsGoal ..|> ISoftDeletable
+Subscription ..|> ISoftDeletable
+Transaction ..|> ISoftDeletable
+
 legend bottom left
-  Anemic entities: rules live in Application services + FluentValidation validators.
-  Every Id = Guid.CreateVersion7(). Money and enums: see class-diagram-types.
-  <b>-></b> association    <b>*--</b> composition (a ReceiptItem cannot exist without its Receipt)
-  A scanned receipt yields one Transaction per item category. Categories: vendor rule first, AI categorizer as fallback.
+  Anemic entities: business rules live in Application services and FluentValidation validators.
+  Every Id = Guid.CreateVersion7(). Money (exact decimal + currency) and the enumerations: see class-diagram-types.
+  <b>--></b> association    <b>*--</b> composition (the part cannot exist without its whole)    <b>..|></b> realization
+  A scanned receipt is split into one Transaction per item category. Categories: vendor rule first, AI categorizer as fallback.
 endlegend
 @enduml

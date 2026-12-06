@@ -409,9 +409,9 @@ The sequence diagrams below show how the mobile app, the backend server and the 
 
 Figure~\ref{fig:class} shows the domain classes of the MVP and their associations. Every class belongs to a user, and each transaction is held by one account and classified by one category. A transaction may be tagged with a location and may pay a subscription. A scanned receipt is split into one transaction per category; its line items cannot exist without the receipt (composition), and each item has its own category. Budgets are limited to one per category, and vendor rules point to the category they assign. Rules live in the application services and validators rather than in the classes.
 
-\begin{figure}[H]
+\begin{figure}[p]
 \centering
-\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{Class/class-diagram}
+\includegraphics[width=\textwidth,height=0.93\textheight,keepaspectratio]{Class/class-diagram}
 \caption{Class diagram -- domain entities}
 \label{fig:class}
 \end{figure}

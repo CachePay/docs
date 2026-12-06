@@ -2,8 +2,9 @@
 !include ../style.iuml
 hide methods
 hide stereotypes
-skinparam nodesep 45
-skinparam ranksep 70
+left to right direction
+skinparam nodesep 18
+skinparam ranksep 90
 title Qersh - Entity Relationship Diagram (Domain Tables)
 
 ' ================= core =================
@@ -344,8 +345,8 @@ aspnet ||.right.|| users : same Id
 users ||--o{ accounts : owns
 users ||--o{ categories : owns
 users ||--o{ transactions : records
-users ||----o| members : belongs to
-users ||---o{ households : owns
+users ||--o| members : belongs to
+users ||--o{ households : owns
 households ||--|{ members : has
 households ||--o{ invitations : issues
 
@@ -370,17 +371,17 @@ transactions ||--o{ shares : shared as
 users ||--o{ subs : tracks
 subs |o--o{ transactions : paid by
 subs ||--o{ pricechanges : history
-users ||---o{ bills : tracks
+users ||--o{ bills : tracks
 bills |o--o{ transactions : paid by
 
-users ||---o{ goals : saves
+users ||--o{ goals : saves
 goals ||--o{ contributions : receives
 contributions }o--o| transactions : moves via
 goals ||--o{ milestones : reaches
 
-users ||---o{ notifications : receives
-users ||----o| prefs : configures
-users ||----o{ typesettings : configures
+users ||--o{ notifications : receives
+users ||--o| prefs : configures
+users ||--o{ typesettings : configures
 transactions ||--o{ flags : flagged by
 
 legend bottom left

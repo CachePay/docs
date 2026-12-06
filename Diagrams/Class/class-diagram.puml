@@ -2,8 +2,8 @@
 !include ../style.iuml
 hide empty methods
 set separator none
-skinparam nodesep 40
-skinparam ranksep 70
+skinparam nodesep 25
+skinparam ranksep 55
 title Qersh - Class Diagram (Domain Entities)
 
 package "Qersh.Domain.Entities" {
@@ -17,7 +17,7 @@ package "Qersh.Domain.Entities" {
     + Balance : Money
     + IsArchived : bool
   }
-  class Bill {
+  class Bill <<ISoftDeletable>> {
     + Id : Guid
     + UserId : Guid
     + Name : string
@@ -70,7 +70,7 @@ package "Qersh.Domain.Entities" {
     + IsSystem : bool
     + IsArchived : bool
   }
-  class GoalContribution {
+  class GoalContribution <<ISoftDeletable>> {
     + Id : Guid
     + GoalId : Guid
     + Kind : ContributionKind
@@ -159,7 +159,7 @@ package "Qersh.Domain.Entities" {
     + Type : NotificationType
     + Enabled : bool
   }
-  class Receipt {
+  class Receipt <<ISoftDeletable>> {
     + Id : Guid
     + UserId : Guid
     + ImageKey : string
@@ -178,7 +178,7 @@ package "Qersh.Domain.Entities" {
     + CategoryId : Guid?
     + CategorySource : CategorySource
   }
-  class SavingsGoal {
+  class SavingsGoal <<ISoftDeletable>> {
     + Id : Guid
     + UserId : Guid
     + Name : string
@@ -194,7 +194,7 @@ package "Qersh.Domain.Entities" {
     + IsDeleted : bool
     + DeletedAtUtc : DateTime?
   }
-  class Subscription {
+  class Subscription <<ISoftDeletable>> {
     + Id : Guid
     + UserId : Guid
     + Name : string
@@ -223,7 +223,7 @@ package "Qersh.Domain.Entities" {
     + DetectedAtUtc : DateTime
     + Accepted : bool
   }
-  class Transaction {
+  class Transaction <<ISoftDeletable>> {
     + Id : Guid
     + UserId : Guid
     + AccountId : Guid
@@ -281,10 +281,6 @@ package "Qersh.Domain.Entities" {
   }
 }
 
-interface ISoftDeletable <<interface>> {
-    + IsDeleted : bool
-    + DeletedAtUtc : DateTime?
-}
 
 ' ---- core ----
 User "1" --> "0..*" Account : owns
@@ -296,7 +292,7 @@ Category "0..1" --> "0..*" Category : parent of
 Transaction "0..*" --> "0..1" Location : tagged at
 
 ' ---- household ----
-User "1" --> "0..*" Household : owns
+User "1" ---> "0..*" Household : owns
 Household "1" *-- "1..*" HouseholdMember : has
 User "1" --> "0..1" HouseholdMember : belongs as
 Household "1" *-- "0..*" Invitation : issues
@@ -323,29 +319,22 @@ User "1" --> "0..*" Bill : tracks
 Transaction "0..*" --> "0..1" Bill : pays
 
 ' ---- goals ----
-User "1" --> "0..*" SavingsGoal : saves
+User "1" ----> "0..*" SavingsGoal : saves
 SavingsGoal "1" *-- "0..*" GoalContribution : receives
 GoalContribution "0..*" --> "0..1" Transaction : moves via
 SavingsGoal "1" *-- "0..4" GoalMilestone : reaches
 
 ' ---- notifications & flags ----
-User "1" --> "0..*" Notification : receives
-User "1" --> "0..1" NotificationPreference : configures
-User "1" --> "0..*" NotificationTypeSetting : configures
+User "1" ----> "0..*" Notification : receives
+User "1" ----> "0..1" NotificationPreference : configures
+User "1" ----> "0..*" NotificationTypeSetting : configures
 Transaction "1" *-- "0..*" TransactionFlag : flagged by
 
-' ---- soft delete ----
-Bill ..|> ISoftDeletable
-GoalContribution ..|> ISoftDeletable
-Receipt ..|> ISoftDeletable
-SavingsGoal ..|> ISoftDeletable
-Subscription ..|> ISoftDeletable
-Transaction ..|> ISoftDeletable
 
 legend bottom left
   Anemic entities: business rules live in Application services and FluentValidation validators.
   Every Id = Guid.CreateVersion7(). Money (exact decimal + currency) and the enumerations: see class-diagram-types.
-  <b>--></b> association    <b>*--</b> composition (the part cannot exist without its whole)    <b>..|></b> realization
+  <b>--></b> association    <b>*--</b> composition (the part cannot exist without its whole)    <<ISoftDeletable>> = soft delete (IsDeleted, DeletedAtUtc)
   A scanned receipt is split into one Transaction per item category. Categories: vendor rule first, AI categorizer as fallback.
 endlegend
 @enduml

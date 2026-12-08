@@ -1,0 +1,154 @@
+@startuml class-diagram-1
+!include ../style.iuml
+hide empty members
+set separator none
+skinparam nodesep 30
+skinparam ranksep 35
+skinparam class {
+  BackgroundColor<<MVP>> #FFFFFF
+}
+title Class Diagram (Part 1: Core and Transaction Capture)
+
+class User <<MVP>> {
+  + Id : Guid
+  + FirstName : string
+  + LastName : string
+  + Email : string
+  + DateOfBirth : DateOnly
+  + PreferredLanguage : Language
+  + Status : UserStatus
+  + PurgeScheduledAtUtc : DateTime?
+  + CashCheckReminderTime : TimeOnly?
+  + CreatedAtUtc : DateTime
+}
+class Account <<MVP>> {
+  + Id : Guid
+  + UserId : Guid
+  + Name : string
+  + Type : AccountType
+  + Institution : Institution
+  + Last4Digits : string?
+  + Balance : Money
+  + IsArchived : bool
+  + CreditLimit : Money?
+  + StatementDay : int?
+  + PaymentDueDay : int?
+  + InterestRateApr : decimal?
+  + MinPaymentPercent : decimal?
+  + LateFee : Money?
+}
+class Category <<MVP>> {
+  + Id : Guid
+  + UserId : Guid
+  + ParentCategoryId : Guid?
+  + Key : string?
+  + NameEn : string
+  + NameAr : string
+  + Icon : string
+  + Color : string
+  + Kind : CategoryKind
+  + IsSystem : bool
+  + IsArchived : bool
+}
+class Transaction <<ISoftDeletable>> <<MVP>> {
+  + Id : Guid
+  + UserId : Guid
+  + AccountId : Guid
+  + CategoryId : Guid
+  + Type : TransactionType
+  + Amount : Money
+  + Vendor : string?
+  + Note : string?
+  + OccurredAtUtc : DateTime
+  + Source : IngestionSource
+  + CategorySource : CategorySource
+  + SourceHash : string?
+  + TransferPairId : Guid?
+  + LocationId : Guid?
+  + SubscriptionId : Guid?
+  + BillId : Guid?
+  + InstallmentPlanId : Guid?
+  + ImportBatchId : Guid?
+  + ReceiptId : Guid?
+  + IsPendingReceipt : bool
+  + IsDeleted : bool
+  + DeletedAtUtc : DateTime?
+}
+class Location <<MVP>> {
+  + Id : Guid
+  + Latitude : decimal
+  + Longitude : decimal
+  + Address : string?
+}
+class Receipt <<ISoftDeletable>> <<MVP>> {
+  + Id : Guid
+  + UserId : Guid
+  + ImageKey : string
+  + Merchant : string?
+  + Total : Money?
+  + ScannedAtUtc : DateTime
+  + IsDeleted : bool
+  + DeletedAtUtc : DateTime?
+}
+class ReceiptItem <<MVP>> {
+  + Id : Guid
+  + ReceiptId : Guid
+  + Name : string
+  + Quantity : decimal
+  + LineTotal : Money
+  + CategoryId : Guid?
+  + CategorySource : CategorySource
+}
+class VendorRule <<MVP>> {
+  + Id : Guid
+  + UserId : Guid?
+  + Pattern : string
+  + CategoryId : Guid?
+  + DefaultCategoryKey : string?
+}
+class CashAudit <<MVP>> {
+  + Id : Guid
+  + UserId : Guid
+  + AccountId : Guid
+  + AuditDate : DateOnly
+  + ExpectedBalance : Money
+  + CountedBalance : Money
+  + Result : CashAuditResult
+  + AdjustmentTransactionId : Guid?
+  + CheckedAtUtc : DateTime
+}
+class ImportBatch {
+  + Id : Guid
+  + UserId : Guid
+  + AccountId : Guid
+  + FileName : string
+  + FileKind : ImportFileKind
+  + Status : ImportStatus
+  + RowCount : int
+  + ImportedCount : int
+  + DuplicatesSkipped : int
+  + CreatedAtUtc : DateTime
+}
+
+User "1" --> "0..*" Account : owns
+User "1" --> "0..*" Category : owns
+User "1" --> "0..*" Transaction : records
+Account "1" --> "0..*" Transaction : holds
+Category "1" --> "0..*" Transaction : classifies
+Category "0..1" --> "0..*" Category : parent of
+Transaction "0..*" --> "0..1" Location : tagged at
+User "1" --> "0..*" Receipt : scans
+Transaction "1..*" --> "0..1" Receipt : split from
+Receipt "1" *-- "1..*" ReceiptItem : lists
+ReceiptItem "0..*" -> "0..1" Category : classified as
+User "0..1" --> "0..*" VendorRule : learns
+VendorRule "0..*" -> "0..1" Category : targets
+Account "1" --> "0..*" CashAudit : checked by
+Account "1" --> "0..*" ImportBatch : imported into
+Transaction "0..*" --> "0..1" ImportBatch : created by
+
+legend bottom left
+  <b><<MVP>></b> (white) = used by the first release.  Name-only boxes are detailed in another part.
+  <b>--></b> association    <b>*--</b> composition    <<ISoftDeletable>> = soft delete (IsDeleted, DeletedAtUtc)
+endlegend
+@enduml

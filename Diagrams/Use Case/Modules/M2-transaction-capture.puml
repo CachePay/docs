@@ -1,0 +1,51 @@
+@startuml
+left to right direction
+skinparam usecase {
+  BackgroundColor #E6E6E6
+  BackgroundColor<<MVP>> #FFFFFF
+  BorderThickness<<MVP>> 2
+}
+
+actor "User" as U
+actor "Android SMS Reader" as SMS <<System>>
+actor "AI Service" as AI <<System>>
+actor "Device GPS" as GPS <<System>>
+
+rectangle "M2 Transaction Capture" {
+  usecase "UC8 Log Manual\nExpense" as UC8 <<MVP>>
+  usecase "UC9 Attach Receipt\nLater" as UC9 <<MVP>>
+  usecase "UC44 Record Income\nor Transfer" as UC44 <<MVP>>
+  usecase "UC10 Check & Confirm\nDaily Cash" as UC10 <<MVP>>
+  usecase "UC11 Adjust Cash\nDiscrepancy" as UC11 <<MVP>>
+  usecase "UC16 Scan & Split\nReceipt" as UC16 <<MVP>>
+  usecase "UC14 Auto-Read Bank /\nWallet SMS" as UC14 <<MVP>>
+  usecase "UC41 Auto-Categorize\nVendor" as UC41 <<MVP>>
+  usecase "UC42 Capture Location\nSnapshot" as UC42 <<MVP>>
+  usecase "UC15 Log Expense\nby Voice Note" as UC15
+  usecase "UC13 Import Bank\nStatement" as UC13
+}
+
+U --> UC8
+U --> UC44
+U --> UC10
+U --> UC16
+U --> UC15
+U --> UC13
+UC9 ..> UC8 : <<extend>>
+UC11 ..> UC10 : <<extend>>
+SMS --> UC14
+UC14 ..> UC41 : <<include>>
+UC16 ..> UC41 : <<include>>
+UC15 ..> UC41 : <<include>>
+UC14 ..> UC42 : <<include>>
+UC41 --> AI
+UC16 --> AI
+UC9 --> AI
+UC15 --> AI
+UC42 --> GPS
+
+legend bottom right
+  <b>«MVP»</b> white, thick border = first release
+  grey = second phase
+endlegend
+@enduml

@@ -1,5 +1,5 @@
 @startuml
-title Ask AI "Can I Afford It?" - Multi-Agent (US 7.1) - Simple
+title Ask AI Financial Questions - Multi-Agent (UC33) - Simple
 
 actor "User" as U
 participant "Mobile App" as App

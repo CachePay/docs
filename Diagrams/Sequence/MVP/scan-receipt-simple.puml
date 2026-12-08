@@ -1,9 +1,9 @@
 @startuml
-title Scan Receipt (UC16) - Simple
+title Scan & Split Receipt (UC16) - Simple
 
 actor "User" as U
 participant "Mobile App" as App
-participant "AI Service (FastAPI)" as AI <<External>>
+participant "AI Service" as AI <<External>>
 participant "Backend Server" as API
 database "Database" as DB
 

@@ -1,20 +1,28 @@
 @startuml
-title User Login (used by UC 4 & UC 6) - Simple
+title Log In (UC38) - Simple
 
-actor "User" as U
+actor "Guest" as U
 participant "Mobile App" as App
 participant "Backend Server" as API
 database "Database" as DB
 
-U -> App : Enter email & password
+U -> App : Enter email & password, tap "Log in"
 App -> API : Login request
 API -> DB : Find user by email
-DB --> API : User record
-alt Email & password are correct
-  API --> App : Login success + session token
-  App --> U : Open home dashboard
-else Wrong email or password
+DB --> API : User record (password hash, verified?)
+alt Wrong email or password
   API --> App : Login failed
-  App --> U : Show error + "Forgot password?" link
+  App --> U : Show "Wrong email or password" + "Forgot password?" link
+else Email not verified
+  API --> App : Verification required
+  App --> U : Open "Enter code" screen (Verify Email, UC39) + "Resend code"
+else Credentials correct and email verified
+  API --> App : Session (access token + refresh token)
+  App -> App : Store tokens securely
+  App -> API : Get home data
+  API -> DB : Load the user's accounts and balances (incl. cash wallet)
+  DB --> API : Accounts
+  API --> App : Accounts with balances
+  App --> U : Show home screen
 end
 @enduml

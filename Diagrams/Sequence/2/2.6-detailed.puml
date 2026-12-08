@@ -36,17 +36,21 @@ else Transaction SMS
   activate TS
   TS -> DB : Duplicate check (same amount, card, time)
   DB --> TS : Not a duplicate
-  TS -> TS : Rule-based category lookup by merchant
-  opt Merchant is unclear (e.g. "POS CAFE 0482")
+  TS -> DB : Find account by institution + last 4
+  opt No matching account
+    TS -> DB : Create account for this institution / card
+  end
+  TS -> DB : Vendor rule lookup (user rules, then default rules)
+  opt No vendor rule matches (e.g. "POS CAFE 0482")
     TS -> CA : Categorize merchant string
     activate CA
     CA --> TS : Category + clean merchant name
     deactivate CA
   end
-  TS -> DB : Save transaction (source = SMS)
+  TS -> DB : Save transaction (source = SMS) + location, update account balance
   alt Type = ATM withdrawal (US 2.7)
     TS -> DB : Debit bank account balance
-    TS -> DB : Credit Physical Cash Wallet by same amount
+    TS -> DB : Credit Physical Cash Wallet by same amount (both rows share one TransferPairId)
     TS -> NS : "ATM withdrawal detected: Cash wallet credited with [amount]"
   else Type = purchase / debit
     TS -> BS : Expense added (category, amount)

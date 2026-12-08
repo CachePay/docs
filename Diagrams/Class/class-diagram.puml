@@ -16,6 +16,47 @@ package "Qersh.Domain.Entities" {
     + Last4Digits : string?
     + Balance : Money
     + IsArchived : bool
+    + CreditLimit : Money?
+    + StatementDay : int?
+    + PaymentDueDay : int?
+    + InterestRateApr : decimal?
+    + MinPaymentPercent : decimal?
+    + LateFee : Money?
+  }
+  class AiActionCard {
+    + Id : Guid
+    + UserId : Guid
+    + MessageId : Guid?
+    + Kind : ActionCardKind
+    + Title : string
+    + Explanation : string
+    + PayloadJson : string
+    + Status : ActionCardStatus
+    + CreatedAtUtc : DateTime
+    + DecidedAtUtc : DateTime?
+  }
+  class AiConversation {
+    + Id : Guid
+    + UserId : Guid
+    + Title : string?
+    + CreatedAtUtc : DateTime
+  }
+  class AiMessage {
+    + Id : Guid
+    + ConversationId : Guid
+    + Role : AiMessageRole
+    + Content : string
+    + AgentName : string?
+    + CreatedAtUtc : DateTime
+  }
+  class AiReportSummary {
+    + Id : Guid
+    + UserId : Guid
+    + PeriodStart : DateOnly
+    + PeriodEnd : DateOnly
+    + Language : Language
+    + Text : string
+    + CreatedAtUtc : DateTime
   }
   class Bill <<ISoftDeletable>> {
     + Id : Guid
@@ -70,6 +111,24 @@ package "Qersh.Domain.Entities" {
     + IsSystem : bool
     + IsArchived : bool
   }
+  class DebtPayoffPlan {
+    + Id : Guid
+    + UserId : Guid
+    + Strategy : PayoffStrategy
+    + MonthlyBudget : Money
+    + Status : DebtPlanStatus
+    + CreatedAtUtc : DateTime
+  }
+  class DebtPayoffStep {
+    + Id : Guid
+    + PlanId : Guid
+    + Rank : int
+    + AccountId : Guid?
+    + InstallmentPlanId : Guid?
+    + SuggestedAmount : Money
+    + DueDate : DateOnly
+    + Reason : string
+  }
   class GoalContribution <<ISoftDeletable>> {
     + Id : Guid
     + GoalId : Guid
@@ -116,6 +175,28 @@ package "Qersh.Domain.Entities" {
     + ImportedCount : int
     + DuplicatesSkipped : int
     + CreatedAtUtc : DateTime
+  }
+  class InstallmentPlan <<ISoftDeletable>> {
+    + Id : Guid
+    + UserId : Guid
+    + AccountId : Guid
+    + Name : string
+    + Merchant : string?
+    + Principal : Money
+    + DownPayment : Money?
+    + Months : int
+    + MonthlyAmount : Money
+    + AdminFee : Money
+    + InterestRate : decimal
+    + ExpectedRewards : Money?
+    + FirstDueDate : DateOnly
+    + PaidCount : int
+    + Status : InstallmentStatus
+    + IsDeleted : bool
+    + DeletedAtUtc : DateTime?
+    --
+    + TotalCost : Money {readOnly}
+    + NetBenefit : Money {readOnly}
   }
   class Invitation {
     + Id : Guid
@@ -240,6 +321,7 @@ package "Qersh.Domain.Entities" {
     + LocationId : Guid?
     + SubscriptionId : Guid?
     + BillId : Guid?
+    + InstallmentPlanId : Guid?
     + ImportBatchId : Guid?
     + ReceiptId : Guid?
     + IsPendingReceipt : bool
@@ -270,6 +352,7 @@ package "Qersh.Domain.Entities" {
     + PreferredLanguage : Language
     + Status : UserStatus
     + PurgeScheduledAtUtc : DateTime?
+    + CashCheckReminderTime : TimeOnly?
     + CreatedAtUtc : DateTime
   }
   class VendorRule {
@@ -330,11 +413,28 @@ User "1" ----> "0..1" NotificationPreference : configures
 User "1" ----> "0..*" NotificationTypeSetting : configures
 Transaction "1" *-- "0..*" TransactionFlag : flagged by
 
+' ---- card debts & installments ----
+User "1" ----> "0..*" InstallmentPlan : tracks
+Account "1" --> "0..*" InstallmentPlan : financed on
+Transaction "0..*" --> "0..1" InstallmentPlan : pays
+User "1" ----> "0..*" DebtPayoffPlan : receives
+DebtPayoffPlan "1" *-- "1..*" DebtPayoffStep : ranks
+DebtPayoffStep "0..*" --> "0..1" Account : pays down
+DebtPayoffStep "0..*" --> "0..1" InstallmentPlan : pays down
+
+' ---- AI suite ----
+User "1" ----> "0..*" AiConversation : asks
+AiConversation "1" *-- "0..*" AiMessage : contains
+User "1" ----> "0..*" AiActionCard : decides
+AiActionCard "0..*" --> "0..1" AiMessage : proposed in
+User "1" ----> "0..*" AiReportSummary : reads
+
 
 legend bottom left
   Anemic entities: business rules live in Application services and FluentValidation validators.
   Every Id = Guid.CreateVersion7(). Money (exact decimal + currency) and the enumerations: see class-diagram-types.
   <b>--></b> association    <b>*--</b> composition (the part cannot exist without its whole)    <<ISoftDeletable>> = soft delete (IsDeleted, DeletedAtUtc)
   A scanned receipt is split into one Transaction per item category. Categories: vendor rule first, AI categorizer as fallback.
+  Credit-card fields on Account are used only when Type = CreditCard. An AiActionCard changes data only after the user approves it.
 endlegend
 @enduml

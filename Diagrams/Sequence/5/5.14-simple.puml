@@ -1,5 +1,5 @@
 @startuml
-title Notification Dispatch & Notification Center (US 5.14 - 5.18) - Simple
+title Notification Dispatch and Notification Center (UC28) - Simple
 
 actor "User" as U
 participant "Mobile App" as App

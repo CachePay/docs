@@ -1,0 +1,37 @@
+@startuml
+left to right direction
+skinparam usecase {
+  BackgroundColor #E6E6E6
+  BackgroundColor<<MVP>> #FFFFFF
+  BorderThickness<<MVP>> 2
+}
+
+actor "User" as U
+
+rectangle "M3 Accounts & Transaction Ledger" {
+  usecase "UC43 Manage\nAccounts" as UC43 <<MVP>>
+  usecase "UC12 Search & Filter\nTransactions" as UC12 <<MVP>>
+  usecase "Filter by Date Range" as F1 <<MVP>>
+  usecase "Filter by Amount Range" as F2 <<MVP>>
+  usecase "Search by Vendor Keyword" as F3 <<MVP>>
+  usecase "Filter by Category" as F4 <<MVP>>
+  usecase "Filter by Payment Method" as F5 <<MVP>>
+  usecase "UC45 Edit / Delete\nTransaction" as UC45 <<MVP>>
+  usecase "Learn Vendor Rule" as LR <<MVP>>
+}
+
+U --> UC43
+U --> UC12
+U --> UC45
+F1 ..> UC12 : <<extend>>
+F2 ..> UC12 : <<extend>>
+F3 ..> UC12 : <<extend>>
+F4 ..> UC12 : <<extend>>
+F5 ..> UC12 : <<extend>>
+LR ..> UC45 : <<extend>>\n[category changed]
+
+legend bottom right
+  <b>«MVP»</b> white, thick border = first release
+  grey = second phase
+endlegend
+@enduml

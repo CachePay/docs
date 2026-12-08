@@ -1,0 +1,25 @@
+@startuml
+left to right direction
+skinparam usecase {
+  BackgroundColor #E6E6E6
+  BackgroundColor<<MVP>> #FFFFFF
+  BorderThickness<<MVP>> 2
+}
+
+actor "User" as U
+actor "Push Notification\nService" as Push <<System>>
+
+rectangle "M8 Notifications" {
+  usecase "UC28 View Notification\nCenter" as UC28
+  usecase "UC29 Change Notification\nSettings" as UC29
+}
+
+U --> UC28
+U --> UC29
+UC28 <-- Push
+
+legend bottom right
+  <b>«MVP»</b> white, thick border = first release
+  grey = second phase
+endlegend
+@enduml

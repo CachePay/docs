@@ -1,5 +1,5 @@
 @startuml
-title Detach Account from Family (US 1.4) - Simple
+title Detach Account from Household (UC4) - Simple
 
 actor "Sub-Account User\n(Partner / Teen)" as U
 actor "Parent (Primary User)" as P

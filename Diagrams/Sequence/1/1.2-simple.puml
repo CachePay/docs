@@ -1,5 +1,5 @@
 @startuml
-title Invite Kid Sub-Account (US 1.2) - Simple
+title Invite Household Member (UC2) - Simple
 
 actor "Parent (Primary User)" as P
 actor "Kid" as K

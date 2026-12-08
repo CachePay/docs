@@ -25,6 +25,7 @@ package "Qersh.Domain.Common" {
   enum AccountType <<enumeration>> {
     BankAccount
     Card
+    CreditCard
     EWallet
     Cash
   }
@@ -141,6 +142,11 @@ package "Qersh.Domain.Common" {
     MonthlyReport
     KidLimitExceeded
     AccountDetached
+    DebtPaymentDue
+    SubscriptionPriceHike
+    TrialEnding
+    AiRecommendation
+    AtmCashCredited
   }
   enum NotificationPriority <<enumeration>> {
     Normal
@@ -154,6 +160,37 @@ package "Qersh.Domain.Common" {
     Open
     ConfirmedNormal
     ReportedFraud
+  }
+  enum InstallmentStatus <<enumeration>> {
+    Active
+    Completed
+    Cancelled
+  }
+  enum PayoffStrategy <<enumeration>> {
+    Hybrid
+    Avalanche
+    Snowball
+  }
+  enum DebtPlanStatus <<enumeration>> {
+    Proposed
+    Accepted
+    Dismissed
+  }
+  enum AiMessageRole <<enumeration>> {
+    User
+    Assistant
+  }
+  enum ActionCardKind <<enumeration>> {
+    MoveBudgetFunds
+    ChangeBudgetLimit
+    AdjustGoalContribution
+    CancelSubscription
+  }
+  enum ActionCardStatus <<enumeration>> {
+    Pending
+    Approved
+    Dismissed
+    Expired
   }
 }
 
@@ -178,38 +215,18 @@ Institution -[hidden]down- BillingCycle
 BillingCycle -[hidden]down- ImportFileKind
 ImportFileKind -[hidden]down- GoalStatus
 GoalStatus -[hidden]down- FlagStatus
+ContributionKind -[hidden]down- InstallmentStatus
+NotificationType -[hidden]down- PayoffStrategy
+NotificationPriority -[hidden]down- DebtPlanStatus
+FlagKind -[hidden]down- AiMessageRole
+FlagStatus -[hidden]down- ActionCardKind
+InstallmentStatus -[hidden]right- ActionCardStatus
 Money -[hidden]right- Language
 Language -[hidden]right- UserStatus
 UserStatus -[hidden]right- AccountType
 AccountType -[hidden]right- Institution
 
 legend bottom left
-  |= Type |= Used by (entity.property) |
-  | Money | every amount (21 properties), e.g. Account.Balance, Transaction.Amount, Budget.Limit, SavingsGoal.TargetAmount |
-  | Language | User.PreferredLanguage |
-  | UserStatus | User.Status |
-  | AccountType | Account.Type |
-  | Institution | Account.Institution |
-  | CategoryKind | Category.Kind |
-  | TransactionType | Transaction.Type |
-  | IngestionSource | Transaction.Source |
-  | CategorySource | ReceiptItem.CategorySource, Transaction.CategorySource |
-  | BillingCycle | Bill.Cycle, Subscription.Cycle |
-  | Frequency | HouseholdMember.AllowanceFrequency, SavingsGoal.Cadence |
-  | HouseholdRole | HouseholdMember.Role, Invitation.Role |
-  | InvitationStatus | Invitation.Status |
-  | CashAuditResult | CashAudit.Result |
-  | ImportFileKind | ImportBatch.FileKind |
-  | ImportStatus | ImportBatch.Status |
-  | RolloverMode | Budget.RolloverMode |
-  | SubscriptionSource | Subscription.Source |
-  | GoalMode | SavingsGoal.Mode |
-  | GoalStatus | SavingsGoal.Status |
-  | ContributionKind | GoalContribution.Kind |
-  | NotificationType | Notification.Type, NotificationTypeSetting.Type |
-  | NotificationPriority | Notification.Priority |
-  | FlagKind | TransactionFlag.Kind |
-  | FlagStatus | TransactionFlag.Status |
   Money: exact decimal, stored as numeric(18,4) + currency code. No floating point. Enumerations are stored in the database as text.
 endlegend
 @enduml

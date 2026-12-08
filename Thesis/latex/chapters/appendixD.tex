@@ -1,19 +1,17 @@
-% Appendix D - Additional Diagrams (MVP-related per-story diagrams from docs/Diagrams)
+% Appendix D - Additional Diagrams (per-story diagrams related to the first release)
 \chapter{Additional Diagrams}
 \label{app:diagrams}
 
-This appendix collects the per-story diagrams from the project's design repository that relate to the GRAD~I MVP. The module-level diagrams in Chapter~\ref{ch:analysis} summarize them.
+This appendix collects the per-story diagrams that relate to the first release. The module-level diagrams in Chapter~\ref{ch:analysis} summarize them. Each per-story diagram follows its user story, so a few show options that the first release does not yet offer; for example, the first release resets budgets on a monthly salary day only, while the user story for salary-cycle budgets also mentions weekly and bi-weekly pay. Registration and password recovery are covered by the module diagram and the sequence diagrams in Chapter~\ref{ch:analysis}.
 
 \section{Per-Story Use Case Diagrams}
 
 \newcommand{\appfig}[3]{% path, caption, width
-\begin{figure}[H]\centering
+\begin{figure}[!htbp]\centering
 \includegraphics[width=#3\textwidth,height=0.42\textheight,keepaspectratio]{#1}
 \caption{#2}
 \end{figure}}
 
-\appfig{Use Case/1/1.1-1}{Use case -- Register Primary Account (US 1.1)}{0.9}
-\appfig{Use Case/1/1.5}{Use case -- Forgot Password and Account Recovery (US 1.5)}{0.9}
 \appfig{Use Case/2/2.1}{Use case -- Manual Expense with ``Add Receipt Later'' (US 2.1)}{0.9}
 \appfig{Use Case/2/2.2}{Use case -- Daily Cash Audit (US 2.2)}{0.9}
 \appfig{Use Case/2/2.3}{Use case -- Cash Discrepancy Logging (US 2.3)}{0.9}
@@ -24,25 +22,25 @@ This appendix collects the per-story diagrams from the project's design reposito
 \appfig{Use Case/2/2.10}{Use case -- GPS Tagging on Transaction Arrival (US 2.10)}{0.9}
 \appfig{Use Case/3/3.1}{Use case -- Custom Salary Cycle Budgeting (US 3.1)}{0.9}
 
+\FloatBarrier
 \section{Detailed Sequence Diagrams}
 
-\begin{figure}[H]\centering
+\begin{figure}[!htbp]\centering
 \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Sequence/1/Login-detailed}
-\caption{Detailed sequence -- Log In}
+\caption{Detailed sequence -- Log In (UC38)}
 \end{figure}
 
-\begin{figure}[H]\centering
+\begin{figure}[!htbp]\centering
 \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Sequence/1/1.1-detailed}
-\caption{Detailed sequence -- Register Account (US 1.1)}
+\caption{Detailed sequence -- Register Account and Verify Email (UC1, UC39)}
 \end{figure}
 
-\begin{figure}[H]\centering
+\begin{figure}[!htbp]\centering
 \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Sequence/2/2.1-detailed}
-\caption{Detailed sequence -- Manual Expense and Attach Receipt Later (US 2.1)}
+\caption{Detailed sequence -- Manual Expense and Attach Receipt Later (UC8, UC9)}
 \end{figure}
 
-\begin{figure}[H]\centering
+\begin{figure}[!htbp]\centering
 \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Sequence/2/2.6-detailed}
-\caption{Detailed sequence -- Auto-Read Bank / Wallet SMS (US 2.6)}
+\caption{Detailed sequence -- Auto-Read Bank / Wallet SMS (UC14)}
 \end{figure}
-

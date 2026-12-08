@@ -1,27 +1,37 @@
 @startuml
-title Log Manual Expense + Attach Receipt Later (US 2.1) - Simple
+title Log Manual Expense + Attach Receipt Later (UC 8, UC 9) - Simple
 
 actor "User" as U
 participant "Mobile App" as App
 participant "Backend Server" as API
+participant "AI Service\n(OCR)" as AI
 database "Database" as DB
+participant "File Storage" as FS <<External>>
 
-U -> App : Enter amount, date & category
+U -> App : Enter amount, date, category, vendor\nand account (bank / card / e-wallet / cash)
 opt User checks "Add receipt later"
   App -> App : Mark expense as "Pending Receipt"
 end
 U -> App : Tap Save
 App -> API : Save expense
-API -> DB : Insert transaction
-API -> DB : Update category budget used
-API --> App : Saved
-App --> U : Show expense in ledger
+alt Invalid input (amount not above zero, no category)
+  API --> App : Validation error
+  App --> U : Highlight invalid fields
+else Valid
+  API -> DB : Insert transaction
+  API -> DB : Reduce the chosen account's balance
+  API --> App : Saved
+  App --> U : Show expense in ledger (+ "Pending Receipt" badge)
+end
 
 == Later: attach the receipt ==
 U -> App : Open "Pending Receipt" expense
 U -> App : Tap "Attach Receipt" and take / upload photo
-App -> API : Upload receipt image
-API -> DB : Link image to transaction & remove badge
+App -> FS : Store receipt image
+App -> AI : Read receipt (OCR)
+AI --> App : Merchant, total, line items (or "unreadable")
+App -> API : Attach receipt (image key + OCR result)
+API -> DB : Save receipt, link it to the transaction, remove badge
 API --> App : Receipt attached
-App --> U : Badge removed
+App --> U : Badge removed, receipt shown in details
 @enduml

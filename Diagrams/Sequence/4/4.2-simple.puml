@@ -1,5 +1,5 @@
 @startuml
-title Add Money to Savings Goal (US 4.2) - Simple
+title Add Money to Savings Goal (UC25) - Simple
 
 actor "User" as U
 participant "Mobile App" as App

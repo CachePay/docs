@@ -1,12 +1,12 @@
 @startuml
-title User Login (used by UC 4 & UC 6) - Detailed
+title Log In (UC38) - Detailed
 autonumber
 
-actor "User" as U
+actor "Guest" as U
 boundary "Mobile App" as App
 control "Auth Service" as Auth
+control "Account Service" as AS
 database "Database" as DB
-participant "Email / SMS OTP Service" as OTP <<External>>
 
 U -> App : Enter email & password
 activate App
@@ -14,26 +14,27 @@ App -> App : Check fields are not empty
 App -> Auth : POST /auth/login (email, password)
 activate Auth
 Auth -> DB : Find user by email
-DB --> Auth : User record (password hash, role, 2FA flag)
+DB --> Auth : User record (password hash, email verified flag)
 
 alt User not found OR password hash does not match
-  Auth --> App : 401 Invalid credentials
-  App --> U : Show "Wrong email or password" + Forgot password link
-else Credentials are valid
-  opt 2FA is enabled on the account
-    Auth -> OTP : Send 6-digit OTP
-    OTP --> U : OTP code (email / SMS)
-    Auth --> App : 2FA required
-    U -> App : Enter OTP code
-    App -> Auth : POST /auth/verify-otp (code)
-    Auth -> Auth : Validate code & expiry time
-  end
-  Auth -> DB : Load account role & household links
-  DB --> Auth : Role (Primary / Partner / Kid) + household
-  Auth --> App : 200 OK + access token + refresh token + role
+  Auth --> App : 401 Invalid credentials (same message for both)
+  App --> U : Show "Wrong email or password" + "Forgot password?" link
+else Email not verified
+  Auth --> App : 403 Verification required
+  App --> U : Open "Enter code" screen (UC39) + "Resend code"
+else Credentials valid and email verified
+  Auth -> Auth : Issue access token (short-lived) + refresh token
+  Auth -> DB : Store refresh token hash
+  Auth --> App : 200 OK + access token + refresh token
+  deactivate Auth
   App -> App : Store tokens in secure storage
-  App --> U : Open dashboard for this account role
+  App -> AS : GET /accounts (access token)
+  activate AS
+  AS -> DB : Load the user's accounts and balances (incl. cash wallet)
+  DB --> AS : Accounts
+  AS --> App : 200 OK + accounts with balances
+  deactivate AS
+  App --> U : Show home screen with account and cash wallet balances
 end
-deactivate Auth
 deactivate App
 @enduml

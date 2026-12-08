@@ -1,122 +1,185 @@
-% Chapter 3 - System Analysis (GRAD I MVP). Drafted from docs/User Stories.md,
-% docs/use-case-mapping.md, docs/Diagrams and the Qersh.Domain model.
+% Chapter 3 - System Analysis (complete system; first-release (MVP) parts are marked).
 
-% Compact "fully dressed" use case table:
-% {id}{name}{actors}{precondition}{main-flow \item list}{alternative flows}{outcome}
-\newcommand{\usecase}[7]{%
-\begin{table}[H]
-\centering\small
-\caption{#1 -- #2}\label{tab:#1}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\bfseries}p{2.7cm}>{\raggedright\arraybackslash}X@{}}
+\newcommand{\mvp}{\textbf{First release (MVP)}}
+\newcommand{\ptwo}{Second phase}
+\newcommand{\yes}{\checkmark}          % used in the first release
+\newcommand{\later}{$\circ$}           % used from the second phase
+
+% Compact "fully dressed" use case table. It is not a float: it stays where it is written
+% and may break across pages, so no page is left half empty.
+% {id}{name}{release}{actors}{precondition}{main-flow \item list}{alternative flows}{outcome}
+\newcommand{\usecase}[8]{%
+\par\penalty0% a use case may start low on a page; its caption stays with the first rows
+\begingroup\small
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{10pt}%
+\begin{xltabular}{\textwidth}{@{}>{\raggedright\arraybackslash\bfseries}p{2.7cm}>{\raggedright\arraybackslash}X@{}}
+\caption{#1 -- #2}\label{tab:#1}\\*
 \toprule
-Actor(s) & #3 \\ \midrule
-Precondition & #4 \\ \midrule
-Main flow & \begin{minipage}[t]{\linewidth}\strut\vspace*{-\baselineskip}\begin{enumerate}[nosep,leftmargin=*,label=\arabic*.]#5\end{enumerate}\end{minipage} \\ \midrule
-Alternative / failure flows & #6 \\ \midrule
-Outcome & #7 \\
+Release & #3 \\* \midrule
+Actor(s) & #4 \\* \midrule
+Precondition & #5 \\ \midrule
+Main flow & \begin{minipage}[t]{\linewidth}\strut\vspace*{-\baselineskip}\begin{enumerate}[nosep,leftmargin=*,label=\arabic*.]#6\end{enumerate}\end{minipage} \\ \midrule
+Alternative / failure flows & #7 \\ \midrule
+Outcome & #8 \\
 \bottomrule
-\end{tabularx}
-\end{table}}
+\end{xltabular}
+\endgroup}
 
 \chapter{System Analysis}
 \label{ch:analysis}
 
-This chapter analyses the part of \appname{} that is delivered in GRAD~I. Chapters~\ref{ch:intro} and~\ref{ch:related} describe the complete planned system. To match the GRAD~I expectation of a working minimum viable product (MVP), the analysis below is limited to the features that are implemented in this phase:
+This chapter analyses the complete \appname{} system described in Chapters~\ref{ch:intro} and~\ref{ch:related}: its user roles, its modules, the scenarios of each role, and the diagrams that describe them. The system is delivered in two stages. The \emph{first release}, the minimum viable product (MVP), is the working part delivered now; the remaining features follow in the \emph{second phase}. Every role, module, use case and requirement in this chapter is marked with the stage it belongs to.
 
-\begin{itemize}
-  \item \textbf{Authentication:} sign-up, login, email verification with a one-time code, and password recovery.
-  \item \textbf{Transaction capture:} manual and cash entry, automatic reading of bank and e-wallet SMS messages, receipt scanning (OCR), automatic vendor categorization, and a location snapshot for each transaction.
-  \item \textbf{Transaction ledger:} a transaction list that can be searched and filtered by amount and date.
-  \item \textbf{Budget categories:} user-editable spending categories with salary-cycle budgets.
-  \item \textbf{Subscription tracking:} manual logging of subscriptions with their monthly and yearly costs and next due date.
-\end{itemize}
+The requirements were derived from three sources: the project's user stories, which describe each feature from the user's point of view with acceptance criteria; the feature and gap analysis of Chapter~\ref{ch:related} (Table~\ref{tab:gaps}), which shows what existing applications do not provide; and hands-on testing of the competing applications reviewed in that chapter. Every use case is traced back to its user stories in Table~\ref{tab:trace}.
 
-The remaining features of the planned system are scheduled for GRAD~II: household roles (partner and child accounts), savings goals, the smart notification engine, financial reports, card debt and installment tracking, voice-note entry, bank statement import, automatic subscription detection, and the multi-agent AI financial advisor. They are not analysed further in this chapter.
+The first release contains the features that every other feature depends on: an account to sign in to, the accounts in which money is held, and reliable ways of getting transactions into the system and classifying them, together with the budgets and subscriptions that use those transactions. Household roles, savings goals, notifications, reports, the AI financial advisor and card debt tracking all build on this transaction data and are delivered in the second phase.
 
 % ------------------------------------------------------------------
 \section{User Roles}
 \label{sec:roles}
 
-Because household accounts are planned for GRAD~II, the GRAD~I MVP has two human roles. Every registered person uses the same \emph{User} role; the Partner and Kid roles described in Chapter~\ref{ch:intro} will be added on top of it in GRAD~II.
+The system has four human roles, shown in Figure~\ref{fig:actors}. A Guest becomes a User by logging in, so every account holder can do what a Guest can. A User is one of three account types: the Primary User, who owns the household and administers it; the Partner, who shares finances with the Primary User by choice; and the Kid, a supervised account linked to a parent. In the first release every account is a Primary User account without a household; the Partner and Kid roles are added in the second phase.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{Use Case/Modules/actors}
+\caption{Actor generalisation of the human roles}
+\label{fig:actors}
+\end{figure}
 
 \begin{table}[!htbp]
 \centering\small
-\caption{Human user roles in the GRAD I MVP}
+\caption{Human user roles}
 \label{tab:roles}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{2cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \toprule
-\textbf{Role} & \textbf{What the role needs to do} & \textbf{What the role can access} \\
+\textbf{Role} & \textbf{Release} & \textbf{What the role needs to do} & \textbf{What the role can access} \\
 \midrule
-Guest & Create an account, verify the email address, log in, and recover a forgotten password. & Only the registration, login, email verification and password recovery screens. No financial data. \\
+Guest & \mvp & Create an account, verify the email address, log in, and recover a forgotten password. & Only the registration, login, email verification and password recovery screens. No financial data. \\
 \midrule
-User & Record and review income and expenses across bank accounts, cards, e-wallets and physical cash; keep categories and budgets up to date; track recurring subscriptions. & Only the user's own accounts, transactions, receipts, categories, budgets and subscriptions. Every request is scoped to the signed-in user. \\
+Primary User & \mvp{} (without household); household administration in the second phase & Keep a record of all money held in bank accounts, cards, e-wallets and cash; record income, expenses and transfers; manage categories, budgets, subscriptions, savings goals and card debts; read reports and ask the AI advisor. In the second phase, also invite a partner and children, decide what the partner can see, and set each child's allowance and spending limit. & All of the user's own data; the partner's data only if the partner shares it; the children's transactions, allowances and goals. \\
+\midrule
+Partner & \ptwo & Everything a Primary User does with their own money; see the Primary User's finances when sharing is turned on; leave the household at any time. & The partner's own data; the Primary User's data only while sharing is on. The Primary User sees the partner's data only if the partner shares it. \\
+\midrule
+Kid & \ptwo & Record allowance and spending, save towards small goals in a simplified, game-like interface; graduate to an independent account when they have their own bank card. & Only the child's own transactions, allowance and goals. No reports, budgets, debts or AI advisor. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Four external systems also take part in the MVP use cases as secondary actors. They do not log in or own data; they supply or process information on the user's behalf.
+Six external systems also take part in the use cases as secondary actors. They do not log in or own data; they supply or process information on the user's behalf.
 
 \begin{table}[!htbp]
 \centering\small
-\caption{External system actors in the GRAD I MVP}
+\caption{External system actors}
 \label{tab:system-actors}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}X@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.4cm}@{}}
 \toprule
-\textbf{System actor} & \textbf{Responsibility} \\
+\textbf{System actor} & \textbf{Responsibility} & \textbf{Release} \\
 \midrule
-Android SMS Reader & Delivers incoming bank and e-wallet SMS messages to the mobile app. Messages are parsed on the device; only the extracted transaction data is sent to the backend and the raw text is never stored. \\
+Android SMS Reader & Delivers incoming bank and e-wallet SMS messages to the mobile app. Messages are parsed on the device; only the extracted transaction data is sent to the server and the raw text is never stored. & \mvp \\
 \midrule
-AI Service (FastAPI) & A separate Python service with two functions. Its OCR function reads a receipt photo and returns the merchant name, date, total and line items; the mobile app calls it directly. Its categorizer suggests a category for a vendor or a receipt item when no vendor rule matches; the backend calls it. Receipt images are stored in Cloudflare R2. \\
+AI Service & Reads receipt photos (merchant, date, total and line items) and suggests a category when no vendor rule matches. In the second phase it also turns voice notes into transactions and detects recurring payments. & \mvp; voice and detection in the second phase \\
 \midrule
-Device GPS & Provides the current coordinates when a transaction is recorded, so that the transaction can be shown on a map. \\
+Device GPS & Provides the current coordinates when a transaction is recorded from an SMS. & \mvp \\
 \midrule
-Email Service & Sends the one-time codes used for email verification and password recovery. \\
+Email Service & Sends the one-time codes used for email verification and password recovery. & \mvp \\
+\midrule
+Push Notification Service & Delivers alerts to the user's phone. & \ptwo \\
+\midrule
+AI Financial Advisor & A group of cooperating AI agents (budgeting, cash flow, savings, debt risk) coordinated by a supervisor agent and checked by a verification agent. Answers questions, proposes changes as action cards, ranks debts and writes report summaries. & \ptwo \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 % ------------------------------------------------------------------
+\FloatBarrier
 \section{System Features and Modules}
 \label{sec:modules}
 
-The MVP is organized into five modules. The same module names are used in the diagrams of this chapter, in the user interface designs, and in the implementation.
+The system is organized into eleven modules (Table~\ref{tab:modules}). Modules M1--M5 form the first release; some of their use cases, and all of modules M6--M11, follow in the second phase. The same module names are used in the diagrams of this chapter, in the user interface designs, and in the implementation.
+
+\begingroup\small
+\begin{xltabular}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.2cm}@{}}
+\caption{Modules and their use cases}\label{tab:modules}\\
+\toprule
+\textbf{Module} & \textbf{Purpose} & \textbf{First release (MVP)} & \textbf{Second phase} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Module} & \textbf{Purpose} & \textbf{First release (MVP)} & \textbf{Second phase} \\
+\midrule
+\endhead
+M1 Account \& Authentication & Lets a guest create a verified account, sign in and recover access; lets a user delete the account and its data. & UC1, UC39, UC38, UC5 & UC6; kid PIN reset in UC5 \\
+\midrule
+M2 Transaction Capture & Records expenses, income and transfers from manual entry, SMS messages, scanned receipts, voice notes and bank statements; categorizes them and keeps the cash wallet in step with reality. & UC8, UC9, UC44, UC10, UC11, UC14, UC16, UC41, UC42 & UC15, UC13 \\
+\midrule
+M3 Accounts \& Transaction Ledger & Keeps the user's accounts with their balances; lists, finds, corrects and deletes transactions. & UC43, UC12, UC45 & -- \\
+\midrule
+M4 Categories \& Budgets & Manages categories and salary-cycle budgets, shared bills and budget rollover. & UC40, UC17 & UC22, UC23 \\
+\midrule
+M5 Subscriptions & Keeps the list of recurring subscriptions; in the second phase detects them automatically and audits price rises, free trials and unused services. & UC18 (manual list) & UC18 (detection), UC19, UC20, UC21 \\
+\midrule
+M6 Household & Links a partner and children to the Primary User with their own permissions. & -- & UC2, UC3, UC46, UC4, UC7 \\
+\midrule
+M7 Savings Goals & Creates savings goals, records contributions and simulates scenarios. & -- & UC24, UC25, UC26, UC27 \\
+\midrule
+M8 Notifications & Delivers and stores alerts, and lets the user control them. & -- & UC28, UC29 \\
+\midrule
+M9 Reports \& Analytics & Shows financial reports with an AI summary, flags unusual transactions, and exports reports. & -- & UC30, UC31, UC32 \\
+\midrule
+M10 AI Financial Advisor & Answers financial questions and proposes changes that the user approves or dismisses. & -- & UC33, UC34 \\
+\midrule
+M11 Card Debts \& Installments & Tracks installment plans and their true cost, and plans debt repayment. & -- & UC35, UC36, UC37 \\
+\bottomrule
+\end{xltabular}
+\endgroup
+
+Table~\ref{tab:role-feature} shows which role uses each module and from which release.
 
 \begin{table}[!htbp]
 \centering\small
-\caption{GRAD I MVP modules and their use cases}
-\label{tab:modules}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.2cm}@{}}
+\caption{Role--feature matrix (\yes{} = from the first release, \later{} = from the second phase)}
+\label{tab:role-feature}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X*{4}{>{\centering\arraybackslash}p{1.8cm}}@{}}
 \toprule
-\textbf{Module} & \textbf{Purpose} & \textbf{Use cases} \\
+\textbf{Module} & \textbf{Guest} & \textbf{Primary User} & \textbf{Partner} & \textbf{Kid} \\
 \midrule
-M1 Account \& Authentication & Lets a guest create a verified account, sign in, and recover access to it. & UC1, UC38, UC39, UC5 \\
-\midrule
-M2 Transaction Capture & Records transactions from manual and cash entry, bank and e-wallet SMS messages, and scanned receipts, splitting a receipt into one transaction per category. Assigns categories from vendor rules, with the AI categorizer as a fallback, and attaches a location snapshot. Keeps the physical cash wallet in step with ATM withdrawals and cash checks. & UC8, UC9, UC10, UC11, UC14, UC16, UC41, UC42 \\
-\midrule
-M3 Transaction Ledger & Lists the user's transactions and finds specific ones by date range, amount range and vendor keyword. & UC12 \\
-\midrule
-M4 Categories \& Budgets & Lets the user rename, recolour, add and archive spending categories and set a spending limit per category that resets on the user's salary day. & UC40, UC17 \\
-\midrule
-M5 Subscriptions & Keeps a manual list of recurring subscriptions with their monthly and yearly cost and next due date. & UC18 \\
+M1 Account \& Authentication & \yes & \yes & \later & \later \\
+M2 Transaction Capture & & \yes & \later & \later \\
+M3 Accounts \& Transaction Ledger & & \yes & \later & \later \\
+M4 Categories \& Budgets & & \yes & \later & \\
+M5 Subscriptions & & \yes & \later & \\
+M6 Household & & \later & \later & \later \\
+M7 Savings Goals & & \later & \later & \later \\
+M8 Notifications & & \later & \later & \later \\
+M9 Reports \& Analytics & & \later & \later & \\
+M10 AI Financial Advisor & & \later & \later & \\
+M11 Card Debts \& Installments & & \later & \later & \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Table~\ref{tab:role-feature} shows which role uses each module. System actors are included where they take part in a module's use cases.
+Table~\ref{tab:module-gaps} links the modules to the gaps identified in Chapter~\ref{ch:related}. Its first five rows follow the rows of Table~\ref{tab:gaps}, one for each discussion subsection of Section~2.2; the last row covers localization, privacy and user control, which Section~2.3.4 discusses as part of the proposed contribution. The first release addresses transaction recording and account management first, because budgeting, debt planning, household roles and AI guidance all need complete and correctly categorized transaction data.
 
 \begin{table}[!htbp]
 \centering\small
-\caption{Role--feature matrix (\checkmark{} = uses the module)}
-\label{tab:role-feature}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X*{6}{>{\centering\arraybackslash}p{1.45cm}}@{}}
+\caption{Modules and the gaps they address}
+\label{tab:module-gaps}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{2.8cm}@{}}
 \toprule
-\textbf{Module} & \textbf{Guest} & \textbf{User} & \textbf{SMS Reader} & \textbf{AI Service} & \textbf{Device GPS} & \textbf{Email Service} \\
+\textbf{Gap (Chapter~\ref{ch:related})} & \textbf{How it is addressed} & \textbf{Modules} & \textbf{Release} \\
 \midrule
-M1 Account \& Authentication & \checkmark & & & & & \checkmark \\
-M2 Transaction Capture & & \checkmark & \checkmark & \checkmark & \checkmark & \\
-M3 Transaction Ledger & & \checkmark & & & & \\
-M4 Categories \& Budgets & & \checkmark & & & & \\
-M5 Subscriptions & & \checkmark & & & & \\
+2.2.2 Transaction recording and account management & Manual, SMS, receipt and voice entry, plus statement import, each assigned to one of the user's accounts; the user reviews receipt and voice results before they are saved, and can correct any automatic result. & M2, M3 & \mvp; voice and import in the second phase \\
+\midrule
+2.2.3 Budgeting, savings and financial analytics & Budgets, savings goals, subscriptions and reports share one transaction ledger, and the AI advisor uses them together with debt information. & M4, M5, M7, M9 & Budgets and subscriptions in the \mvp; the rest in the second phase \\
+\midrule
+2.2.4 Debt and financial obligation management & Credit card and installment tracking with the true cost of each plan; repayment plan ranked by deadlines and interest. & M3, M11 & Credit card accounts in the \mvp; debt tracking in the second phase \\
+\midrule
+2.2.5 Household management and role-based access & Separate Primary User, Partner and Kid roles; opt-in sharing; parent-set allowance and spending limits with alerts; child savings goals with milestone badges. & M6, M7, M8 & \ptwo \\
+\midrule
+2.2.6 AI-powered financial guidance & Answers built from the user's own recorded data and checked by a verification agent; changes to budgets or plans are proposed as action cards that need the user's approval. & M9, M10, M11 & \ptwo \\
+\midrule
+2.3.4 Localization, privacy and user control & Arabic and English; cash, bank accounts, cards and e-wallets; no bank connection; SMS parsed on the device; household sharing is opt-in. & All; Section~\ref{sec:nfr} & Both \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -126,82 +189,140 @@ M5 Subscriptions & & \checkmark & & & & \\
 \section{User Scenarios for Each Role}
 \label{sec:scenarios}
 
-This section describes the main scenarios of each role as compact use case descriptions. Use case numbers UC1 to UC37 are kept from the project's use case catalogue so that each scenario can be traced back to its user story. The use cases added for the MVP are numbered from UC38.
+This section describes the main scenarios of each role as compact use case descriptions: the release, what the actor does, how the system responds, the important alternative and failure flows, and the outcome. Use cases UC1 to UC37 follow the numbering of the complete system; use cases added during analysis are numbered from UC38. Scenarios shared by all account holders are described once, under the Primary User, and the Partner and Kid sections describe only what differs for them.
 
+% ==================================================================
 \subsection{Guest Scenarios}
 
-\usecase{UC1}{Register Account}
+A new user installs the app and registers with an email address and a password (UC1). The app sends a one-time code to that address, and the account can be used only after the code is entered (UC39). From then on the user logs in (UC38), and can recover access with a new code if the password is forgotten (UC5).
+
+\usecase{UC1}{Register Account}{\mvp}
 {Guest}
 {The guest has installed the app and is not signed in.}
 {\item The guest enters first name, last name, email address and password.
  \item The system checks that the email address is not already registered and that the password meets the complexity rules.
- \item The system creates the account and copies the default categories (and an empty cash wallet) for the new user.
+ \item The system creates the account and gives the new user a copy of the default categories and an empty cash wallet.
  \item The system starts email verification (UC39).}
-{\textit{Email already registered:} the system does not create an account and shows an error with links to log in or recover the password.\newline
- \textit{Invalid input:} the system highlights the invalid fields.}
+{\textit{Email already registered:} no account is created; an error offers links to log in or recover the password.\newline
+ \textit{Invalid input:} the system highlights the invalid fields.\newline
+ \textit{Second phase -- joining a household:} a guest who has an invitation code registers in the same way and then joins the household (UC2).}
 {A new, unverified account exists and a verification code has been sent.}
 
-\usecase{UC39}{Verify Email (One-Time Code)}
+\usecase{UC39}{Verify Email (One-Time Code)}{\mvp}
 {Guest; Email Service}
 {An account has been created but its email address is not yet verified.}
-{\item The system sends a one-time code to the registered email address through the Email Service.
+{\item The Email Service delivers a one-time code to the registered address.
  \item The guest enters the code in the app.
  \item The system checks the code and marks the email address as verified.}
-{\textit{Wrong or expired code:} the system rejects it and offers to send a new code.}
+{\textit{Wrong or expired code:} the system rejects it and offers to send a new code.\newline
+ \textit{Too many wrong codes:} after five wrong attempts the code is cancelled and a new one must be requested.}
 {The email address is verified and the guest can log in.}
 
-\usecase{UC38}{Log In}
+\usecase{UC38}{Log In}{\mvp}
 {Guest}
 {The guest has a verified account.}
-{\item The guest enters email address and password.
- \item The system checks the credentials.
- \item The system starts a session and opens the home screen, showing the bank/card balances and the cash wallet balance.}
-{\textit{Wrong email or password:} the system shows an error and a ``Forgot password?'' link.\newline
+{\item The guest enters email address and password (a Kid enters a PIN in the second phase).
+ \item The system checks the credentials and starts a session.
+ \item The home screen opens with the balance of every account and of the cash wallet.}
+{\textit{Wrong email or password:} the system shows one message for both cases and a ``Forgot password?'' link.\newline
+ \textit{Repeated failures:} after five failed attempts the account is locked for 15 minutes.\newline
  \textit{Email not verified:} the system asks the guest to complete UC39.}
-{The guest is signed in and acts as a User.}
+{The guest is signed in and acts as a User in the role of their account.}
 
-\usecase{UC5}{Reset / Recover Password}
-{Guest; Email Service}
+\usecase{UC5}{Reset / Recover Password}{\mvp; kid PIN reset in the second phase}
+{Guest; Email Service; Primary User (kid PIN reset)}
 {The guest has an account but has forgotten the password.}
 {\item The guest selects ``Forgot password?'' and enters the email address.
- \item If the account exists, the system sends a time-limited one-time code through the Email Service. The response is the same either way, so the screen does not reveal whether an account exists.
- \item The guest enters the code and a new password.
- \item The system checks the code and stores the new password.}
-{\textit{Invalid or expired code:} the system rejects the change and offers to send a fresh code.}
-{The password is changed and the guest can log in with it.}
+ \item If the account exists, a time-limited one-time code is sent through the Email Service. The screen shows the same message either way, so it does not reveal whether an account exists.
+ \item The guest enters the code and a new password, and the system stores the new password.}
+{\textit{Invalid or expired code:} the change is rejected and a fresh code can be requested.\newline
+ \textit{Too many requests:} at most three codes can be requested per hour for one email address.\newline
+ \textit{Second phase -- Kid without an email address:} the request is sent to the parent's dashboard, and the Primary User sets a temporary PIN for the child.}
+{The guest can log in with the new password.}
 
-\subsection{User Scenarios}
+% ==================================================================
+\subsection{Primary User Scenarios}
 
-\usecase{UC8}{Log Manual Expense}
+A typical month shows how the scenarios fit together. After registering, the user adds the bank accounts, cards and e-wallets in which money is held (UC43). When the salary arrives it is recorded as income (UC44), and the user sets a budget for each important category that resets on salary day (UC17). During the month most transactions arrive automatically: card payments and ATM withdrawals are read from bank SMS messages (UC14), categorized (UC41) and tagged with a location (UC42). A supermarket receipt is scanned and split across its categories (UC16), cash purchases are entered by hand (UC8), and the cash wallet is checked at the end of the day (UC10, UC11). The user searches the ledger and corrects any wrong category (UC12, UC45), watches each budget bar change colour as the limit approaches, and keeps the list of subscriptions up to date (UC18).
+
+From the second phase the same month continues further. Alerts warn the user before a budget runs out or a card payment falls due (UC28). The user saves towards goals (UC24, UC25), reads the monthly report with its AI summary (UC30), asks the AI advisor whether a large purchase is affordable (UC33), approves or dismisses the changes it proposes (UC34), and follows a repayment plan for card debts and installments (UC35, UC37). As household administrator, the user invites a partner and children (UC2), decides what the partner can see (UC3), and sets each child's allowance (UC46). Partners and children use the same scenarios on their own data, except where Sections~\ref{sec:partner} and~\ref{sec:kid} say otherwise.
+
+\subsubsection{Accounts and Transaction Ledger (M3)}
+
+\usecase{UC43}{Manage Accounts}{\mvp}
 {User}
-{The user is signed in.}
-{\item The user enters the amount, date, category, vendor (optional) and the account used: bank, card, e-wallet or cash.
+{The user is signed in. The cash wallet was created at registration.}
+{\item The user opens the accounts list, which shows each bank account, card, e-wallet and the cash wallet with its current balance.
+ \item The user adds an account: name, type (bank account, debit card, credit card or e-wallet), institution, last four digits of the card or account number, and opening balance.
+ \item For a credit card the user can also enter the credit limit, statement day and payment due day; interest rate, minimum payment and late fee are added in the second phase for debt planning (M11).
+ \item The system saves the account; it appears on the home screen and can be chosen when recording a transaction.
+ \item Later the user can rename an account, correct its details, or archive it.}
+{\textit{Same institution and last four digits already exist:} the system shows the existing account instead of creating a duplicate.\newline
+ \textit{Archive an account with transactions:} the account is hidden from new transactions but its history is kept. The cash wallet cannot be archived.}
+{All the places where the user's money is held are listed with their balances, and SMS messages are matched to the right account (UC14).}
+
+\usecase{UC12}{Search \& Filter Transactions}{\mvp}
+{User}
+{The user has recorded transactions.}
+{\item The user opens the transaction list.
+ \item The user sets any combination of date range, minimum and maximum amount, vendor keyword, category, and payment method (bank account, card, e-wallet or cash).
+ \item The system returns only the user's own transactions that match all criteria, newest first.}
+{\textit{No matches:} the system shows an empty state with a one-tap ``Reset filters'' action.\newline
+ \textit{Second phase -- shared finances:} a partner with sharing turned on (UC3) can also search the Primary User's transactions.}
+{The user finds the transactions they were looking for.}
+
+\usecase{UC45}{Edit / Delete Transaction}{\mvp}
+{User}
+{The transaction belongs to the user.}
+{\item The user opens a transaction from the ledger and selects ``Edit''.
+ \item The user changes the amount, date, category, vendor, note or account.
+ \item The system validates the change, saves it, and recalculates the balances of the affected accounts and the budget usage of the affected categories.
+ \item If the category was changed, the system learns a vendor rule for that vendor (UC41).}
+{\textit{Delete:} after confirmation the transaction is removed from the ledger, balances and budgets, but kept in the database as deleted so it can be restored. Deleting one side of a transfer deletes both sides.\newline
+ \textit{Transaction created from an SMS:} it can be edited, and the same SMS is still not recorded again.}
+{The ledger, balances and budgets reflect the corrected data.}
+
+\subsubsection{Transaction Capture (M2)}
+
+\usecase{UC8}{Log Manual Expense}{\mvp}
+{User}
+{The user is signed in and has at least one account (UC43).}
+{\item The user enters the amount, date, category, vendor (optional) and the account used.
  \item Optionally, the user switches on ``Add receipt later''.
- \item The system validates the input, saves the transaction, and updates the balance of the chosen account (an expense paid in cash reduces the cash wallet).
+ \item The system validates the input, saves the transaction, and reduces the balance of the chosen account.
  \item The transaction appears in the ledger, with a ``Pending Receipt'' badge if the receipt was deferred.}
 {\textit{Invalid input} (amount not above zero, missing category): the system highlights the fields and saves nothing.}
 {The expense is recorded and counted against the category's budget.}
 
-\usecase{UC9}{Attach Receipt Later (extends UC8)}
+\usecase{UC9}{Attach Receipt Later (extends UC8)}{\mvp}
 {User; AI Service}
 {A transaction carries the ``Pending Receipt'' badge.}
-{\item The user opens the transaction and selects ``Attach receipt''.
- \item The user takes or chooses a photo of the receipt.
+{\item The user opens the transaction, selects ``Attach receipt'', and takes or chooses a photo.
  \item The image is stored and the AI Service reads the merchant, total and line items.
  \item The system links the receipt to the transaction and removes the badge.}
-{\textit{Image cannot be read:} the image is still attached and the user keeps the existing transaction details.}
+{\textit{Image cannot be read:} the image is still attached and the transaction keeps its existing details.}
 {The transaction has its receipt and no longer shows the badge.}
 
-\usecase{UC10}{Check \& Confirm Daily Cash}
+\usecase{UC44}{Record Income or Transfer}{\mvp}
 {User}
-{The user has enabled the optional end-of-day cash check.}
-{\item At the end of the day the app asks whether the physical cash matches the cash wallet balance.
- \item The user selects ``Confirm balance''.
+{The user is signed in and has at least one account (UC43).}
+{\item The user chooses ``Income'' or ``Transfer''.
+ \item \emph{Income:} the user enters the amount, date, income category (for example Salary) and the receiving account; the system saves it and increases that account's balance.
+ \item \emph{Transfer:} the user enters the amount, date, source account and destination account (for example from a bank account to an e-wallet, or a cash deposit). The system records an outgoing and an incoming transaction, links them as one transfer, and updates both balances.}
+{\textit{Same source and destination account, or amount not above zero:} the system rejects the input.}
+{Money coming in and money moving between the user's own accounts are recorded; a transfer is not counted as spending in any budget.}
+
+\usecase{UC10}{Check \& Confirm Daily Cash}{\mvp}
+{User}
+{The user has switched on the daily cash check in the settings and chosen a reminder time.}
+{\item At the chosen time the app shows a reminder that it scheduled on the phone itself, asking whether the physical cash matches the cash wallet balance.
+ \item The user opens the reminder and selects ``Confirm balance''.
  \item The system records that today's cash has been checked.}
-{\textit{Cash does not match:} the user chooses ``Quick adjust'' and continues with UC11.}
+{\textit{Cash does not match:} the user chooses ``Quick adjust'' and continues with UC11.\newline
+ \textit{Reminder ignored:} nothing is recorded for that day.}
 {The cash wallet is confirmed as matching the money in the user's pocket.}
 
-\usecase{UC11}{Adjust Cash Discrepancy (extends UC10)}
+\usecase{UC11}{Adjust Cash Discrepancy (extends UC10)}{\mvp}
 {User}
 {The user is viewing the cash wallet.}
 {\item The user selects ``Adjust cash balance'' and enters the cash actually in hand.
@@ -210,88 +331,390 @@ This section describes the main scenarios of each role as compact use case descr
 {\textit{No difference:} nothing is recorded.}
 {The cash wallet balance matches reality and the difference is visible in the ledger.}
 
-\usecase{UC14}{Auto-Read Bank / Wallet SMS}
+\usecase{UC14}{Auto-Read Bank / Wallet SMS}{\mvp}
 {Android SMS Reader (primary); User; Device GPS; AI Service}
 {The user has granted SMS permission on an Android device.}
 {\item A transaction SMS arrives from a supported Egyptian bank or e-wallet, in Arabic or English.
- \item On the device, the app extracts the amount, transaction type, date and time, vendor, and the last four digits of the card or account.
- \item The app matches the institution and last four digits to one of the user's accounts and captures a location snapshot (UC42).
- \item The backend checks that the same SMS has not already been recorded, assigns a category (UC41), saves the transaction, and updates the account balance.
- \item For an ATM withdrawal, the system records an expense on the bank account and a matching income on the cash wallet, linked as one transfer.}
-{\textit{Sender is not a supported bank or wallet:} the message is ignored.\newline
+ \item On the device, the app extracts the amount, transaction type, date and time, vendor, and the last four digits of the card or account, and captures a location snapshot (UC42).
+ \item The server checks that the same SMS has not already been recorded and matches the institution and last four digits to one of the user's accounts.
+ \item The system assigns a category (UC41), saves the transaction, and updates the account balance.
+ \item For an ATM withdrawal, the system records an expense on the bank account and a matching income on the cash wallet, linked as one transfer, and the app shows the message ``ATM withdrawal detected: cash wallet credited with [amount]''.}
+{\textit{Sender is not a supported bank or wallet:} the message is ignored and never leaves the phone.\newline
  \textit{Duplicate SMS:} the transaction is not recorded twice.\newline
- \textit{No matching account:} a new account is created for that institution and card.}
-{The transaction appears in the ledger without manual typing, and the raw SMS text is never stored.}
+ \textit{No matching account:} a new account is created for that institution and card.\newline
+ \textit{Message imitates a bank sender:} only messages from the known sender names of supported institutions are read, and every transaction recorded from an SMS is marked as automatic so that the user can correct or delete it (UC45).}
+{The transaction appears in the ledger without manual typing.}
 
-\usecase{UC16}{Scan Receipt}
+\usecase{UC16}{Scan \& Split Receipt}{\mvp}
 {User; AI Service}
 {The user is signed in.}
 {\item The user takes a photo of an Arabic or English receipt.
- \item The image is stored in Cloudflare R2 and sent to the AI Service, which returns the merchant name, date, total and line items.
- \item The app sends the result to the backend, which assigns a category to each line item (UC41).
+ \item The image is stored and sent to the AI Service, which returns the merchant name, date, total and line items.
+ \item The server assigns a category to each line item (UC41).
  \item The app shows the items grouped by category for review, and the user corrects any category.
  \item The system validates the amounts, saves the receipt and its items, and records one transaction per category, each linked to the receipt.}
 {\textit{Receipt cannot be read:} the user fills in the fields manually and the image is still attached.\newline
  \textit{User changes an item's category:} the system learns a vendor rule for it.}
 {The receipt is split into reviewed transactions, so each category's budget counts only its own items.}
 
-\usecase{UC41}{Auto-Categorize Vendor}
-{AI Service (no human actor)}
+UC41 and UC42 are \emph{included} use cases. They have no user goal of their own: they run only as steps of other use cases (UC14, UC15 and UC16), which provide their primary actor. They are described separately because several base use cases share them.
+
+\usecase{UC41}{Auto-Categorize Vendor (included in UC14, UC15, UC16)}{\mvp}
+{Primary actor of the base use case; AI Service (secondary)}
 {A transaction or receipt item is being saved without a category chosen by the user.}
 {\item The system normalizes the vendor or item name.
  \item It looks for a matching vendor rule, checking rules the user has taught it before the default rules.
  \item If a rule matches, its category is assigned and marked as chosen by a vendor rule.
- \item If no rule matches, the backend asks the AI Service's categorizer, and the suggested category is assigned and marked as chosen by AI.}
+ \item If no rule matches, the AI Service's categorizer suggests a category, which is assigned and marked as chosen by AI.}
 {\textit{AI Service unavailable or unsure:} the default category is assigned.\newline
- \textit{User changes the category later:} the system learns a user rule for that vendor, so the AI is not asked again.}
+ \textit{User changes the category later (UC45):} the system learns a user rule for that vendor, so the AI is not asked again.}
 {The transaction has a category without manual work, and corrections improve later results.}
 
-\usecase{UC42}{Capture Location Snapshot}
-{Device GPS}
-{Location permission is granted.}
+\usecase{UC42}{Capture Location Snapshot (included in UC14)}{\mvp}
+{Primary actor of the base use case; Device GPS (secondary)}
+{The user has allowed location access. Because an SMS usually arrives while the app is closed, Android allows the location to be read at that moment only if the user chose ``Allow all the time''.}
 {\item When a transaction is recorded from an SMS, the app reads the current GPS coordinates.
- \item The coordinates (and an address, if one can be found) are stored with the transaction.
+ \item The coordinates, and an address if one can be found, are stored with the transaction.
  \item The transaction details screen shows the place on a mini-map.}
-{\textit{Permission denied or no fix:} the transaction is saved without a location.}
+{\textit{Location allowed only while the app is in use:} a snapshot is taken only if the SMS arrives while the app is open; otherwise the transaction is saved without a location.\newline
+ \textit{Permission denied or no fix:} the transaction is saved without a location.}
 {The user can identify unclear vendor names such as ``POS POS'' by where the purchase happened.}
 
-\usecase{UC12}{Search \& Filter Transactions}
-{User}
-{The user has recorded transactions.}
-{\item The user opens the transaction list.
- \item The user sets any combination of date range, minimum and maximum amount, and vendor keyword.
- \item The system returns only the user's own transactions that match all criteria, newest first.}
-{\textit{No matches:} the system shows an empty state with a one-tap ``Reset filters'' action.}
-{The user finds the transactions they were looking for.}
+\usecase{UC15}{Log Expense by Voice Note}{\ptwo}
+{User; AI Service}
+{The user has allowed microphone access.}
+{\item The user holds the microphone button and describes one or more expenses in Egyptian Arabic or English, for example ``I paid 150 pounds at the supermarket and 50 for petrol''.
+ \item The recording, up to 60 seconds, is sent to the AI Service, which turns the speech into text and extracts each item: amount, vendor, date and category (UC41).
+ \item The app shows all items on one confirmation sheet; the user edits any of them and confirms.
+ \item The system saves one transaction per item on the chosen account.}
+{\textit{Nothing understood:} the app asks the user to repeat the note or type the expense.\newline
+ \textit{User cancels the sheet:} nothing is saved.}
+{Several expenses are recorded from one short voice note, and nothing is saved without the user's confirmation.}
 
-\usecase{UC40}{Manage Categories}
+\usecase{UC13}{Import Bank Statement}{\ptwo}
+{User}
+{The user has a bank statement as a PDF, CSV or Excel file.}
+{\item The user opens the import screen, chooses the account, and uploads the file.
+ \item The system reads the date, merchant, amount in or out, and reference of each row.
+ \item An import preview shows the rows and the detected columns; the user corrects the column mapping if needed and confirms.
+ \item The system records every valid row as a transaction, categorizes it (UC41), and skips rows that are already in the ledger.}
+{\textit{File cannot be read:} the system explains why and imports nothing.\newline
+ \textit{Duplicates:} matching transactions are skipped and their number is shown.\newline
+ \textit{Undo:} the user can undo a whole import, which removes every transaction it created.}
+{Past transactions are in the ledger without being typed one by one.}
+
+\subsubsection{Categories and Budgets (M4)}
+
+\usecase{UC40}{Manage Categories}{\mvp}
 {User}
 {The user is signed in. Default categories were copied to the user at registration.}
 {\item The user opens the category list.
- \item The user adds a category or edits an existing one (English and Arabic name, icon, colour, expense/income type).
+ \item The user adds a category or edits an existing one (English and Arabic name, icon, colour, expense or income type).
  \item The system saves the change.}
 {\textit{Archive a category:} it is hidden from new transactions but kept for history.\newline
  \textit{System category} (for example ``Cash Discrepancy''): it can be edited but not deleted.}
 {Categories match how the user thinks about their spending.}
 
-\usecase{UC17}{Set Up Salary-Cycle Budget}
+\usecase{UC17}{Set Up Salary-Cycle Budget}{\mvp; alerts and daily allowance in the second phase}
 {User}
 {The category to budget exists (UC40).}
 {\item The user selects a category and enters a spending limit.
  \item The user chooses the day the budget resets (the salary day, for example the 25th) and the warning threshold (80\% by default).
- \item The system saves the budget and shows how much of the limit has been used in the current cycle.}
+ \item The system saves the budget and shows a progress bar of the limit used in the current cycle.
+ \item The bar is green below the threshold, turns amber when spending reaches the threshold, and red when it passes 100\%; the category is marked the same way in the budget list.}
 {\textit{Limit not above zero or reset day outside 1--28:} the system rejects the input.\newline
- \textit{Category already has a budget:} the existing budget is edited instead.}
-{Spending in the category is measured against the limit within the user's own salary cycle.}
+ \textit{Category already has a budget:} the existing budget is edited instead.\newline
+ \textit{Second phase:} crossing the threshold or the limit also sends an alert (UC28), weekly and bi-weekly pay cycles are supported, and each category shows a daily ``safe to spend'' amount (remaining budget divided by the days left in the cycle).}
+{Spending in the category is measured against the limit within the user's own salary cycle, and the user can see at a glance when it is close to the limit.}
 
-\usecase{UC18}{View \& Manage Subscriptions}
+\usecase{UC22}{Split Bill with Friends / Family}{\ptwo}
 {User}
+{An expense has been recorded (UC8 or UC14).}
+{\item The user opens the expense and marks it as shared.
+ \item The user adds the people who share it and each person's amount or percentage.
+ \item The system counts only the user's own share against the category's budget and shows the amounts others owe.
+ \item When a person pays back, the user links the incoming payment to the share, and the system marks it as settled.}
+{\textit{Shares add up to more than the expense:} the system rejects them.}
+{Budgets reflect only what the user really spent, and the user can see who still owes money.}
+
+\usecase{UC23}{Set Up Budget Rollover Rules (extends UC17)}{\ptwo}
+{User}
+{A budget exists (UC17).}
+{\item The user opens the budget and chooses what happens to unspent money at the end of the cycle: nothing, carry it into the next cycle, move it to another category, or move it to a savings goal.
+ \item At the end of each cycle the system moves the unspent amount as chosen and shows it in the new cycle or goal.}
+{\textit{Budget overspent:} nothing is carried over.}
+{Money that was not spent is not lost from the user's plan.}
+
+\subsubsection{Subscriptions (M5)}
+
+\usecase{UC18}{View \& Manage Subscriptions}{\mvp{} (manual list); automatic detection in the second phase}
+{User; AI Service (second phase)}
 {The user is signed in.}
 {\item The user adds a subscription with its name, amount, billing cycle (monthly or yearly) and next due date, and optionally its category and the card it is billed to.
  \item The system lists the subscriptions with each one's monthly and yearly cost and next due date.
  \item When a subscription is paid, the user selects ``Mark as paid''. The system records the expense, linked to the subscription, and moves the next due date forward by one cycle. Any other transaction linked to the subscription does the same.}
-{\textit{Subscription stopped:} the user marks it inactive and it no longer counts in the totals.}
+{\textit{Subscription stopped:} the user marks it inactive and it no longer counts in the totals.\newline
+ \textit{Second phase -- automatic detection:} when the same merchant charges the user at a regular interval (at least three times), the AI Service adds it to the list as ``detected'' with its predicted next date, and the user confirms or removes it.}
 {The user sees what their subscriptions cost per month and per year and what is due next.}
+
+\usecase{UC19}{Review Subscription Price Hike (extends UC18)}{\ptwo}
+{User}
+{A tracked subscription is charged again.}
+{\item A charge for the subscription is higher than the previous one.
+ \item The system marks the subscription with a ``Price increase'' badge in the subscription list, without sending a push notification.
+ \item The user opens it and sees the old and new price and the difference per month and per year.
+ \item The user accepts the new price into budget projections or keeps the old one.}
+{\textit{Difference caused only by a currency exchange fee:} no badge is shown.}
+{The user notices price rises quietly and decides how to treat them.}
+
+\usecase{UC20}{Track Free Trials \& Cancellations}{\ptwo}
+{User}
+{A free trial has started.}
+{\item A trial is recorded manually, or detected from a very small verification charge or a message mentioning a trial.
+ \item The system shows it in the subscription list with a countdown to the first real charge.
+ \item From 48 hours before the end it shows an ``Expiring soon'' badge with the provider's cancellation instructions and link.
+ \item The user cancels the trial and marks it cancelled, or keeps it, which turns it into a regular subscription.}
+{\textit{Trial date unknown:} the user enters the end date.}
+{The user is not charged for trials they forgot about.}
+
+\usecase{UC21}{Audit Idle / Ghost Subscriptions (extends UC18)}{\ptwo}
+{User; AI Service}
+{A subscription has been tracked for at least 90 days.}
+{\item The system finds subscriptions with no related activity in the last 90 days and tags them ``Potentially idle''.
+ \item The user opens the audit and sees, for each one, how much has been paid since it was last used.
+ \item The user marks the subscription inactive after cancelling it, or keeps it, which removes the tag.}
+{\textit{No idle subscriptions:} the audit says so.}
+{The user stops paying for services they no longer use.}
+
+\subsubsection{Savings Goals (M7)}
+
+\usecase{UC24}{Create a Savings Goal}{\ptwo}
+{User}
+{The user is signed in.}
+{\item The user enters the goal's name, target amount and contribution cadence (weekly, bi-weekly or monthly).
+ \item \emph{Target-date mode:} the user enters a completion date, and the system calculates the required contribution per period. \emph{Fixed-contribution mode:} the user enters the amount per period, and the system calculates the completion date.
+ \item The user may add an initial deposit and link the goal to an account.
+ \item The system saves the goal and shows its progress bar and timeline.}
+{\textit{Completion date in the past, or amount not above zero:} the goal is not saved.\newline
+ \textit{Initial deposit reaches the target:} the goal is marked as completed immediately.}
+{The user has a goal with a clear plan of how much to save and when.}
+
+\usecase{UC25}{Add Money to Savings Goal}{\ptwo}
+{User}
+{An active savings goal exists (UC24).}
+{\item The user records a deposit to the goal, or links a transfer to it.
+ \item The system adds it to the goal balance, logs it in the goal's history, and moves the progress bar.
+ \item The goal shows whether it is on track, ahead or behind schedule, and a milestone badge appears the first time it passes 25\%, 50\%, 75\% or 100\%.}
+{\textit{Amount not above zero:} the deposit is rejected.\newline
+ \textit{Target reached:} the goal is marked as completed and the user is asked where to put any extra money.\newline
+ \textit{Scheduled deposit missed:} the user is reminded (UC28) and can deposit now or spread the shortfall over later periods.}
+{The goal reflects the money the user has really saved.}
+
+\usecase{UC26}{Simulate Savings Scenarios (extends UC24)}{\ptwo}
+{User}
+{An active savings goal exists.}
+{\item The user opens the simulator from the goal.
+ \item The user changes the contribution amount or cadence, or adds a one-time deposit, and the completion date and timeline update immediately.
+ \item The user adopts the scenario, and the goal's plan is updated.}
+{\textit{User leaves without adopting:} the goal is unchanged.}
+{The user chooses a saving plan by seeing its effect first.}
+
+\usecase{UC27}{Pause, Withdraw, or Cancel Goal}{\ptwo}
+{User}
+{An active savings goal exists.}
+{\item \emph{Pause:} contributions and schedule tracking stop until the user resumes the goal.
+ \item \emph{Withdraw:} the user takes out part of the balance and gives a reason; the system shows the new completion date.
+ \item \emph{Cancel:} the goal is closed and its balance is returned to an account or moved to another goal.}
+{\textit{Withdrawal larger than the balance:} it is rejected.}
+{The user can handle unexpected events without losing the goal's history.}
+
+\subsubsection{Notifications (M8)}
+
+\usecase{UC28}{View Notification Center}{\ptwo}
+{User; Push Notification Service}
+{An alert has been generated: a budget near or over its limit, a bill, subscription or debt payment due, a low predicted balance, an unusual transaction, a savings milestone or delay, a weekly or monthly summary, or an AI recommendation.}
+{\item The system stores the alert in the user's notification center as unread.
+ \item It sends a push notification through the Push Notification Service, unless the user is in quiet hours or has already received three non-critical alerts that day.
+ \item The user opens the notification center, filters by priority, and marks alerts as read.
+ \item Tapping an alert opens the related transaction, budget, goal or debt.}
+{\textit{Critical alert} (suspected fraud, debt due within 24 hours): it is pushed even during quiet hours.\newline
+ \textit{Alert type switched off (UC29):} the alert is neither stored nor pushed.\newline
+ \textit{Debt deadlines:} reminders are sent 7 days, 3 days and 24 hours before the due date and on the day itself.}
+{The user is warned in time, without being flooded with alerts.}
+
+\usecase{UC29}{Change Notification Settings}{\ptwo}
+{User}
+{The user is signed in.}
+{\item The user opens the notification settings.
+ \item The user switches each alert type on or off, sets quiet hours (for example 23:00 to 07:00), and sets the budget warning threshold for all categories or per category.
+ \item The system saves the settings and applies them to new alerts.}
+{\textit{Quiet hours end:} alerts held back during the night appear together in the notification center.}
+{The user receives only the alerts they want, when they want them.}
+
+\subsubsection{Reports and Analytics (M9)}
+
+\usecase{UC30}{View Financial Reports \& Charts}{\ptwo}
+{User; AI Financial Advisor}
+{The user has recorded transactions.}
+{\item The user opens the reports and chooses a period.
+ \item The system shows the available reports: income versus expenses with net savings, spending by category with drill-down, budget versus actual, savings goal progress, month-over-month comparison, top merchants and largest transactions, and recurring payments.
+ \item At the top, the AI Financial Advisor writes a short summary of the period in Arabic or English.}
+{\textit{Not enough history:} the month-over-month report needs at least two months of data, and says so.\newline
+ \textit{Categories that grew by more than 15\%:} they are highlighted in the comparison.}
+{The user understands where the money went and how the period compares with the last one.}
+
+\usecase{UC31}{Review Flagged Transactions}{\ptwo}
+{User}
+{The system has flagged a transaction as unusual (far from the user's normal spending in that category) or as a possible duplicate.}
+{\item The user opens the list of flagged transactions, each with the reason it was flagged.
+ \item For each one the user confirms it as normal or reports it as suspicious so that it can be raised with the bank.
+ \item The system records the decision and removes the transaction from the open list.}
+{\textit{Duplicate confirmed:} the user deletes the extra copy (UC45).}
+{Errors and possible fraud are noticed and handled quickly.}
+
+\usecase{UC32}{Export Report to PDF or CSV (extends UC30)}{\ptwo}
+{User}
+{The user is viewing a report.}
+{\item The user selects ``Export'' and chooses PDF or CSV.
+ \item The system creates a file with the report's period, summary figures, charts (PDF) or rows (CSV).
+ \item The user saves or shares the file.}
+{\textit{No data in the period:} the export is not offered.}
+{The user can keep or share the report outside the app.}
+
+\subsubsection{AI Financial Advisor (M10)}
+
+\usecase{UC33}{Ask AI Financial Questions}{\ptwo}
+{User; AI Financial Advisor}
+{The user has recorded transactions.}
+{\item The user types or speaks a question, for example ``How much did I spend on transport last week?'' or ``Can I afford a 35,000 EGP laptop?''.
+ \item The supervisor agent splits the question into tasks and passes them to the specialized agents (cash flow, budgets, savings goals, debts), which read only the user's own data.
+ \item The verification agent checks every figure in the result against the data.
+ \item The app shows a plain-language answer with the exact figures and, for comparisons, a chart.}
+{\textit{Not enough data:} the answer says what is missing instead of guessing.\newline
+ \textit{A figure fails verification:} it is recalculated before the answer is shown.\newline
+ \textit{Question unrelated to personal finance:} the advisor declines politely.}
+{The user gets a personalized, checked answer without searching through reports.}
+
+\usecase{UC34}{Approve or Dismiss AI Action Cards}{\ptwo}
+{User; AI Financial Advisor}
+{The advisor has proposed a change, for example moving 500 EGP from the Shopping budget to Food, lowering a limit, changing a goal contribution, or cancelling an unused subscription.}
+{\item The proposal is stored as an action card with its explanation, and the user is notified (UC28).
+ \item The user opens the card and reads what will change and why.
+ \item The user approves it, and the system applies the change; or dismisses it, optionally saying why, and nothing changes.}
+{\textit{User does nothing:} the card expires after a set time and nothing changes.\newline
+ \textit{Data changed since the proposal:} the card is withdrawn and recalculated.}
+{The AI never changes the user's budgets or plans without explicit approval.}
+
+\subsubsection{Card Debts and Installments (M11)}
+
+\usecase{UC35}{Add \& Track an Installment Plan}{\ptwo}
+{User}
+{The card or account used for the purchase exists (UC43).}
+{\item The user enters the plan: name, merchant, card, amount financed, down payment, number of months, administrative fee and interest rate (zero for 0\% plans).
+ \item The system calculates the monthly payment, the total amount payable, and the true cost compared with the cash price.
+ \item The plan appears in the installment list with its schedule, and each payment is linked to it when recorded.
+ \item Payment reminders follow the schedule (UC28).}
+{\textit{Invalid values} (months or amount not above zero): the plan is not saved.\newline
+ \textit{Last payment recorded:} the plan is marked as completed.}
+{The user knows the real cost of every installment plan and when each payment is due.}
+
+\usecase{UC36}{Calculate Rewards vs.\ Fees on Installments (extends UC35)}{\ptwo}
+{User}
+{An installment plan exists on a card that earns cashback or points.}
+{\item The user enters the expected cashback or the value of the points, or picks the bank's rewards template.
+ \item The system compares the rewards with the plan's fees and interest and shows the net benefit or net cost.}
+{\textit{No rewards on the card:} the net cost equals the fees and interest.}
+{The user knows whether the card's rewards really pay for the installment's fees.}
+
+\usecase{UC37}{Get AI Debt Payoff Strategy}{\ptwo}
+{User; AI Financial Advisor}
+{The user has at least one card debt or installment plan (UC35).}
+{\item The user asks for a payoff plan and enters the amount available for repayments each month.
+ \item The debt risk agent ranks the debts: first those whose due date or grace period ends soon (to avoid penalties), then the rest by highest interest rate.
+ \item The app shows the ranked plan with how much to pay on each debt and by when.
+ \item The user accepts the plan as an action card (UC34), and reminders follow it (UC28).}
+{\textit{Amount not enough for the minimum payments:} the plan shows the shortfall and the debts at risk.\newline
+ \textit{No debts:} the advisor says so.}
+{The user pays the most urgent and most expensive debts first.}
+
+\subsubsection{Household Administration (M6)}
+
+\usecase{UC2}{Invite Household Member}{\ptwo}
+{Primary User; Partner or Kid (invitee)}
+{The Primary User is signed in. A household is created the first time a member is invited.}
+{\item The Primary User opens the household settings and chooses to invite a Partner or a Kid.
+ \item The system creates a six-character invitation code that expires after 48 hours.
+ \item The Primary User gives the code to the invitee.
+ \item The invitee registers or logs in (UC1, UC38) and enters the code.
+ \item The system links the invitee's account to the household with the chosen role, and notifies the Primary User.}
+{\textit{Wrong or expired code:} the invitee is asked to request a new code.\newline
+ \textit{Invitee already belongs to a household:} they must leave it first (UC4).\newline
+ \textit{The household already has a partner:} a second partner cannot be invited.}
+{The partner or child is a member of the household with the right role.}
+
+\usecase{UC3}{Turn On Partner Sharing}{\ptwo}
+{Primary User; Partner}
+{A partner has joined the household (UC2).}
+{\item The Primary User switches on ``Share my finances with my partner''.
+ \item The partner's dashboard immediately shows the Primary User's balances, categories, budgets and ledger.
+ \item A change made by either of them to a shared transaction appears for both.
+ \item The partner can share their own finances back in the same way.}
+{\textit{Sharing switched off:} the other person loses the view at once; nothing is deleted.}
+{The couple manages shared money together, and each person decides what the other can see.}
+
+\usecase{UC46}{Set Kid Allowance \& Spending Limit}{\ptwo}
+{Primary User; Kid}
+{A child has joined the household (UC2).}
+{\item The Primary User opens the child's profile and sets the allowance amount and frequency (weekly or monthly) and a spending limit.
+ \item The child's dashboard shows the allowance and how much of the limit is left.
+ \item When the child's spending passes the limit, the Primary User is alerted (UC28).}
+{\textit{Limit lower than what the child has already spent:} the Primary User is warned at once.}
+{The parent supervises the child's spending while the child learns to manage an allowance.}
+
+\subsubsection{Account Deletion (M1)}
+
+\usecase{UC6}{Delete Account \& Data}{\ptwo}
+{User (any account type)}
+{The user is signed in.}
+{\item The user selects ``Delete my account'' and confirms with the password and a one-time code.
+ \item The system offers a final export of the user's data (CSV or JSON).
+ \item The account is closed at once and all its data is permanently removed within 30 days.}
+{\textit{Primary User with a household:} the whole household's data is removed, after the members are told.\newline
+ \textit{Partner:} only the partner's own profile and unshared data are removed; the Primary User's data stays.\newline
+ \textit{Kid:} the account is deleted by the Primary User, or by the child with the parent's approval.}
+{The user's financial history is not kept against their wishes.}
+
+% ==================================================================
+\subsection{Partner Scenarios}
+\label{sec:partner}
+
+From the second phase, a partner joins the household with an invitation code (UC2) and then uses all the scenarios of the previous section on their own money. The difference is visibility: while the Primary User's sharing is on (UC3), the partner can see and search the Primary User's balances and ledger, and the partner decides separately whether to share back. A partner can leave the household at any time.
+
+\usecase{UC4}{Detach Account from Household}{\ptwo}
+{Partner or Kid; Primary User (notified)}
+{The account is a member of a household.}
+{\item The member selects ``Leave household'' and confirms with the password and a one-time code.
+ \item The system removes the household link; the Primary User immediately loses access to the member's past and future transactions.
+ \item The account becomes an independent account with its whole history.
+ \item The Primary User is notified.}
+{\textit{Confirmation fails:} the account stays linked.\newline
+ \textit{Kid:} a child account can leave only by graduating (UC7).}
+{The member keeps their financial history and privacy outside the household.}
+
+% ==================================================================
+\subsection{Kid Scenarios}
+\label{sec:kid}
+
+From the second phase, a child joins with a code from the parent (UC2) and logs in with a PIN. The child's app is simplified and game-like: it shows the allowance and how much of the spending limit is left (UC46), lets the child record spending by hand or from bank SMS on their own phone (UC8, UC14), and lets the child save towards small goals with milestone badges (UC24, UC25). Reports, budgets, debts and the AI advisor are not shown. If the child forgets the PIN, the parent resets it (UC5). When the child gets their own bank card, they can become independent.
+
+\usecase{UC7}{Graduate Account with Bank Card (extends UC4)}{\ptwo}
+{Kid; Primary User}
+{The child has a debit or prepaid card registered in their own name.}
+{\item The child adds the card as an account (UC43) and selects ``Graduate to an independent account''.
+ \item The system checks that the card is in the child's name and asks the Primary User to approve.
+ \item After approval, the child's account becomes an independent account: the parent's monitoring and spending limits are removed and the child's history is kept.}
+{\textit{Primary User declines:} the account stays linked to the household.}
+{A young person moves from a supervised account to a full account without losing their history.}
 
 % ------------------------------------------------------------------
 \FloatBarrier
@@ -300,129 +723,462 @@ This section describes the main scenarios of each role as compact use case descr
 
 \subsection{Use Case Diagrams}
 
-One use case diagram is drawn per module. Each diagram shows the module's use cases, the roles and system actors involved, and the \textless\textless include\textgreater\textgreater{} and \textless\textless extend\textgreater\textgreater{} relationships between use cases. The per-story use case diagrams on which these are based are collected in Appendix~\ref{app:diagrams}.
+One use case diagram is drawn per module. Each diagram shows the module's use cases, the roles and system actors involved, and the \textless\textless include\textgreater\textgreater{} and \textless\textless extend\textgreater\textgreater{} relationships between use cases. Use cases of the first release are drawn white with a thick border and the \guillemotleft MVP\guillemotright{} stereotype; second-phase use cases are grey. The per-story use case diagrams on which these are based are collected in Appendix~\ref{app:diagrams}.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.9\textwidth]{Use Case/MVP/M1-account-authentication}
+\includegraphics[width=0.9\textwidth]{Use Case/Modules/M1-account-authentication}
 \caption{Use case diagram -- M1 Account \& Authentication}
 \label{fig:uc-m1}
 \end{figure}
 
-Figure~\ref{fig:uc-m1} shows that a guest can register, log in, or recover a password. Registration always includes email verification, and both verification and recovery rely on the Email Service.
+Figure~\ref{fig:uc-m1} shows that registration always includes email verification, and that verification and password recovery both rely on the Email Service. In the second phase a parent's approval extends password recovery for child accounts, and any user can delete their account.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{Use Case/MVP/M2-transaction-capture}
+\includegraphics[width=\textwidth,height=0.75\textheight,keepaspectratio]{Use Case/Modules/M2-transaction-capture}
 \caption{Use case diagram -- M2 Transaction Capture}
 \label{fig:uc-m2}
 \end{figure}
 
-Figure~\ref{fig:uc-m2} shows the three ways a transaction enters the system: manual entry by the user, a scanned receipt read by the AI Service, and an SMS delivered by the Android SMS Reader. Both automatic channels include vendor categorization, which falls back to the AI Service, and reading an SMS also includes a location snapshot. Attaching a receipt later and adjusting a cash discrepancy are optional extensions of manual entry and the daily cash check.
+Figure~\ref{fig:uc-m2} shows the ways a transaction enters the system: manual entry, an SMS delivered by the Android SMS Reader, and a scanned receipt in the first release; a voice note and a bank statement in the second phase. Every automatic channel includes vendor categorization, which falls back to the AI Service, and reading an SMS also includes a location snapshot. Attaching a receipt later and adjusting a cash discrepancy are optional extensions of manual entry and the daily cash check.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.75\textwidth]{Use Case/MVP/M3-transaction-ledger}
-\caption{Use case diagram -- M3 Transaction Ledger}
+\includegraphics[width=0.85\textwidth]{Use Case/Modules/M3-transaction-ledger}
+\caption{Use case diagram -- M3 Accounts \& Transaction Ledger}
 \label{fig:uc-m3}
 \end{figure}
 
-\begin{figure}[H]
+In Figure~\ref{fig:uc-m3}, each search criterion is an optional extension of searching the ledger, and the criteria can be combined; learning a vendor rule extends editing a transaction when its category is changed. The whole module is part of the first release.
+
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.7\textwidth]{Use Case/MVP/M4-categories-budgets}
+\includegraphics[width=0.75\textwidth]{Use Case/Modules/M4-categories-budgets}
 \caption{Use case diagram -- M4 Categories \& Budgets}
 \label{fig:uc-m4}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.9\textwidth]{Use Case/MVP/M5-subscriptions}
+\includegraphics[width=0.9\textwidth]{Use Case/Modules/M5-subscriptions}
 \caption{Use case diagram -- M5 Subscriptions}
 \label{fig:uc-m5}
 \end{figure}
 
-In Figure~\ref{fig:uc-m3}, filtering by date range, amount range and vendor keyword are optional extensions of searching the ledger and can be combined. Figures~\ref{fig:uc-m4} and~\ref{fig:uc-m5} show that a salary-cycle budget always belongs to a category, and that marking a subscription as paid extends managing the subscription list.
-
-\subsection{Sequence Diagrams}
-
-The sequence diagrams below show how the mobile app, the backend server and the database interact in the main MVP flows. Detailed versions of the first four are included in Appendix~\ref{app:diagrams}.
+Figure~\ref{fig:uc-m4} shows that a salary-cycle budget always belongs to a category and that rollover rules extend it. In Figure~\ref{fig:uc-m5}, the first release keeps a manual subscription list; automatic detection, price-hike review and the idle-subscription audit extend it in the second phase, and free trials are tracked separately.
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth,height=0.4\textheight,keepaspectratio]{Sequence/1/Login-simple}
+\includegraphics[width=0.85\textwidth]{Use Case/Modules/M6-household}
+\caption{Use case diagram -- M6 Household}
+\label{fig:uc-m6}
+\end{figure}
+
+Figure~\ref{fig:uc-m6} shows the three household roles: the Primary User invites members, controls partner sharing and sets children's allowances; the partner and the child join with a code and can leave, and a child leaves by graduating with their own bank card.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.7\textwidth]{Use Case/Modules/M7-savings-goals}
+\caption{Use case diagram -- M7 Savings Goals}
+\label{fig:uc-m7}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{Use Case/Modules/M8-notifications}
+\caption{Use case diagram -- M8 Notifications}
+\label{fig:uc-m8}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{Use Case/Modules/M9-reports}
+\caption{Use case diagram -- M9 Reports \& Analytics}
+\label{fig:uc-m9}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{Use Case/Modules/M10-ai-advisor}
+\caption{Use case diagram -- M10 AI Financial Advisor}
+\label{fig:uc-m10}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{Use Case/Modules/M11-card-debts}
+\caption{Use case diagram -- M11 Card Debts \& Installments}
+\label{fig:uc-m11}
+\end{figure}
+
+Figures~\ref{fig:uc-m7} to~\ref{fig:uc-m11} show the second-phase modules. Simulating scenarios extends creating a savings goal; the Push Notification Service delivers alerts to the notification center; every report includes an AI-written summary and can be exported; the AI Financial Advisor answers questions and proposes the action cards the user decides on; and the rewards calculation extends an installment plan, while the payoff strategy is produced by the advisor.
+
+\FloatBarrier
+\subsection{Sequence Diagrams}
+
+The sequence diagrams below show how the mobile app, the server, the database and the external services interact in the main flows. The first eight belong to the first release, the rest to the second phase. Detailed versions of the first four are included in Appendix~\ref{app:diagrams}.
+
+\subsubsection{First Release}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.6\textheight,keepaspectratio]{Sequence/1/Login-simple}
 \caption{Sequence diagram -- Log In (UC38)}
 \label{fig:seq-login}
 \end{figure}
 
+In Figure~\ref{fig:seq-login}, the server checks the credentials against the stored user. A wrong password or an unverified email ends the flow with a message; a success returns a session token, and the app then loads the account balances for the home screen.
+
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth,height=0.4\textheight,keepaspectratio]{Sequence/1/1.1-simple}
+\includegraphics[width=\textwidth,height=0.7\textheight,keepaspectratio]{Sequence/1/1.1-simple}
 \caption{Sequence diagram -- Register Account (UC1)}
 \label{fig:seq-register}
 \end{figure}
 
+In Figure~\ref{fig:seq-register}, the server first checks that the email address is new, then creates the user with the default categories and a cash wallet and sends a verification code. The account can be used only after the code is confirmed (UC39).
+
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth,height=0.4\textheight,keepaspectratio]{Sequence/2/2.1-simple}
+\includegraphics[width=\textwidth,height=0.7\textheight,keepaspectratio]{Sequence/2/2.1-simple}
 \caption{Sequence diagram -- Log Manual Expense and Attach Receipt Later (UC8, UC9)}
 \label{fig:seq-manual}
 \end{figure}
 
+In Figure~\ref{fig:seq-manual}, the expense is validated, saved and deducted from the chosen account in one request. A deferred receipt is attached later: the image is stored, read by the AI Service and linked to the transaction, which clears the ``Pending Receipt'' badge.
+
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth,height=0.4\textheight,keepaspectratio]{Sequence/2/2.6-simple}
+\includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Sequence/2/2.6-simple}
 \caption{Sequence diagram -- Auto-Read Bank / Wallet SMS (UC14)}
 \label{fig:seq-sms}
 \end{figure}
 
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=\textwidth,height=0.4\textheight,keepaspectratio]{Sequence/MVP/scan-receipt-simple}
-\caption{Sequence diagram -- Scan Receipt (UC16)}
-\label{fig:seq-ocr}
-\end{figure}
+In Figure~\ref{fig:seq-sms}, parsing happens on the phone, so only the extracted fields and the location reach the server. The server rejects duplicates, matches or creates the account, categorizes the vendor (vendor rule first, AI second) and saves the transaction; an ATM withdrawal also credits the cash wallet as a linked transfer.
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth,height=0.4\textheight,keepaspectratio]{Sequence/MVP/reset-password-simple}
+\includegraphics[width=\textwidth,height=0.7\textheight,keepaspectratio]{Sequence/MVP/scan-receipt-simple}
+\caption{Sequence diagram -- Scan \& Split Receipt (UC16)}
+\label{fig:seq-ocr}
+\end{figure}
+
+In Figure~\ref{fig:seq-ocr}, the AI Service returns the receipt's line items and the server categorizes each item. After the user reviews the grouping, one transaction is saved per category, all linked to the same receipt.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.6\textheight,keepaspectratio]{Sequence/MVP/reset-password-simple}
 \caption{Sequence diagram -- Reset / Recover Password (UC5)}
 \label{fig:seq-reset}
 \end{figure}
 
+In Figure~\ref{fig:seq-reset}, the response to the reset request is the same whether or not the email address exists, and the new password is stored only when the one-time code is valid and not expired.
+
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth,height=0.4\textheight,keepaspectratio]{Sequence/MVP/search-filter-simple}
+\includegraphics[width=\textwidth,height=0.5\textheight,keepaspectratio]{Sequence/MVP/search-filter-simple}
 \caption{Sequence diagram -- Search \& Filter Transactions (UC12)}
 \label{fig:seq-search}
 \end{figure}
 
+In Figure~\ref{fig:seq-search}, all criteria are sent in one request and applied together in a single database query limited to the user's own transactions; an empty result returns the ``Reset filters'' state.
+
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth,height=0.4\textheight,keepaspectratio]{Sequence/MVP/manage-subscription-simple}
+\includegraphics[width=\textwidth,height=0.5\textheight,keepaspectratio]{Sequence/MVP/manage-subscription-simple}
 \caption{Sequence diagram -- View \& Manage Subscriptions (UC18)}
 \label{fig:seq-subs}
 \end{figure}
 
+In Figure~\ref{fig:seq-subs}, adding a subscription stores its billing cycle and next due date. ``Mark as paid'' records the expense, linked to the subscription, and moves the due date forward by one cycle.
+
 \FloatBarrier
+\subsubsection{Second Phase}
 
-\subsection{Class Diagram}
-
-Figure~\ref{fig:class} shows the domain classes of the MVP and their associations. Every class belongs to a user, and each transaction is held by one account and classified by one category. A transaction may be tagged with a location and may pay a subscription. A scanned receipt is split into one transaction per category; its line items cannot exist without the receipt (composition), and each item has its own category. Budgets are limited to one per category, and vendor rules point to the category they assign. Rules live in the application services and validators rather than in the classes.
-
-\begin{figure}[p]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth,height=0.93\textheight,keepaspectratio]{Class/class-diagram}
-\caption{Class diagram -- domain entities}
-\label{fig:class}
+\includegraphics[width=\textwidth,height=0.6\textheight,keepaspectratio]{Sequence/1/1.2-simple}
+\caption{Sequence diagram -- Invite Household Member (UC2)}
+\label{fig:seq-invite}
 \end{figure}
 
-Figure~\ref{fig:class-types} shows the \texttt{Money} value object and the enumerations used by the entities. All amounts use \texttt{Money}, which holds an exact decimal value and a currency code (EGP by default), so that no floating-point arithmetic is used for money.
+In Figure~\ref{fig:seq-invite}, the invitation code is stored with a 48-hour expiry. The child joins by entering it, the server links the new account to the parent's household, and the parent is notified; a wrong or expired code asks the child to request a new one. A partner joins in the same way.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.85\textwidth,height=0.75\textheight,keepaspectratio]{Class/class-diagram-types}
+\includegraphics[width=\textwidth,height=0.6\textheight,keepaspectratio]{Sequence/1/1.4-simple}
+\caption{Sequence diagram -- Detach Account from Household (UC4)}
+\label{fig:seq-detach}
+\end{figure}
+
+In Figure~\ref{fig:seq-detach}, the member confirms their identity before the server removes the household link and the parent's access, keeping the member's history in the now independent account.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.5\textheight,keepaspectratio]{Sequence/2/2.8-simple}
+\caption{Sequence diagram -- Log Expense by Voice Note (UC15)}
+\label{fig:seq-voice}
+\end{figure}
+
+In Figure~\ref{fig:seq-voice}, the recording is turned into a list of expense items by the AI Service, but nothing is saved until the user has reviewed and confirmed the items.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.55\textheight,keepaspectratio]{Sequence/3/3.3-simple}
+\caption{Sequence diagram -- Detect Subscriptions Automatically (UC18)}
+\label{fig:seq-detect}
+\end{figure}
+
+In Figure~\ref{fig:seq-detect}, each new transaction is compared with earlier payments to the same merchant; a regular pattern creates a subscription with a predicted next payment date, which then appears in the subscription list with its monthly and yearly totals.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.5\textheight,keepaspectratio]{Sequence/4/4.2-simple}
+\caption{Sequence diagram -- Add Money to Savings Goal (UC25)}
+\label{fig:seq-goal}
+\end{figure}
+
+In Figure~\ref{fig:seq-goal}, a valid deposit updates the goal balance and history; when the target is reached the goal is completed and the user is asked where to put any extra money.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.7\textheight,keepaspectratio]{Sequence/5/5.14-simple}
+\caption{Sequence diagram -- Notification Dispatch and Notification Center (UC28)}
+\label{fig:seq-notif}
+\end{figure}
+
+In Figure~\ref{fig:seq-notif}, every alert that the user has not switched off is stored in the notification center. Critical alerts are pushed at once; during quiet hours, or after three alerts in a day, other alerts stay in the center without a push.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.55\textheight,keepaspectratio]{Sequence/7/7.1-simple}
+\caption{Sequence diagram -- Ask AI Financial Questions (UC33)}
+\label{fig:seq-ask}
+\end{figure}
+
+In Figure~\ref{fig:seq-ask}, the supervisor agent splits the question among the specialized agents, which read the user's balances, budgets, goals and debts; the verification agent checks the numbers before the answer is written.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.55\textheight,keepaspectratio]{Sequence/7/7.2-simple}
+\caption{Sequence diagram -- Approve or Dismiss AI Action Card (UC34)}
+\label{fig:seq-card}
+\end{figure}
+
+In Figure~\ref{fig:seq-card}, the agent's proposal is stored as an action card and nothing changes until the user approves it; a dismissal is recorded without changing any data.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.5\textheight,keepaspectratio]{Sequence/9/9.3-simple}
+\caption{Sequence diagram -- Get AI Debt Payoff Strategy (UC37)}
+\label{fig:seq-payoff}
+\end{figure}
+
+In Figure~\ref{fig:seq-payoff}, the debt risk agent ranks the user's debts in two tiers, urgent deadlines first and then the highest interest, and returns an ordered plan of what to pay and how much.
+
+\FloatBarrier
+\subsection{Class Diagram}
+\label{sec:class}
+
+The class diagram covers the complete system. Because it is too large to read on one page, it is shown in four parts. Each part shows its own classes in full; classes detailed in another part appear as name-only boxes. Classes used by the first release carry the \texttt{\guillemotleft MVP\guillemotright} stereotype and a white fill. Business rules live in the application services and validators rather than in the classes.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{Class/class-diagram-1}
+\caption{Class diagram, part 1 -- core and transaction capture}
+\label{fig:class-1}
+\end{figure}
+
+Figure~\ref{fig:class-1} holds the classes the first release is built on. Every class belongs to a \texttt{User}. Each \texttt{Transaction} is held by one \texttt{Account}, classified by one \texttt{Category}, and may be tagged with a \texttt{Location}; the two sides of a transfer share one transfer identifier. A \texttt{Receipt} is split into one transaction per category, and its \texttt{ReceiptItem}s cannot exist without it (composition). A \texttt{VendorRule} points to the category it assigns, and a \texttt{CashAudit} records each daily cash check. \texttt{ImportBatch} records each bank statement import of the second phase.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{Class/class-diagram-2}
+\caption{Class diagram, part 2 -- budgets, recurring payments and goals}
+\label{fig:class-2}
+\end{figure}
+
+In Figure~\ref{fig:class-2}, a category has at most one \texttt{Budget}, and a \texttt{Subscription} computes its monthly and yearly cost and keeps its price history. A transaction may pay a subscription or a \texttt{Bill}, and may be shared with other people through \texttt{TransactionShare}. A \texttt{SavingsGoal} owns its contributions and milestones.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.6\textheight,keepaspectratio]{Class/class-diagram-3}
+\caption{Class diagram, part 3 -- household, notifications and flags}
+\label{fig:class-3}
+\end{figure}
+
+In Figure~\ref{fig:class-3}, a \texttt{Household} owns its members and invitations, and each member has the Primary, Partner or Kid role with an optional allowance and spending limit. Each user has notifications and notification preferences, and a transaction may carry flags for unusual or duplicate activity.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Class/class-diagram-4}
+\caption{Class diagram, part 4 -- card debts and AI}
+\label{fig:class-4}
+\end{figure}
+
+In Figure~\ref{fig:class-4}, an \texttt{InstallmentPlan} is financed on a card account and computes its total cost and its net benefit after rewards. A \texttt{DebtPayoffPlan} ranks the debts to pay first in its steps. AI conversations hold their messages, and an \texttt{AiActionCard} changes the user's data only after the user approves it.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.85\textwidth,height=0.8\textheight,keepaspectratio]{Class/class-diagram-types}
 \caption{Class diagram -- value object and enumerations}
 \label{fig:class-types}
 \end{figure}
 
-The database schema derived from these classes is presented in Chapter~5.
+Figure~\ref{fig:class-types} shows the \texttt{Money} value object and the enumerations used by the entities. All amounts use \texttt{Money}, which holds an exact decimal value and a currency code (EGP by default), so that no floating-point arithmetic is used for money. Table~\ref{tab:types-used} lists where each type is used. The database schema derived from these classes is presented in Chapter~5.
+
+\begingroup\small
+\begin{xltabular}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Value object and enumerations and where they are used}\label{tab:types-used}\\
+\toprule
+\textbf{Type} & \textbf{Used by (class.property)} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Type} & \textbf{Used by (class.property)} \\
+\midrule
+\endhead
+Money & every amount (32 properties), e.g.\ Account.Balance, Transaction.Amount, Budget.Limit \\
+Language & User.PreferredLanguage, AiReportSummary.Language \\
+UserStatus & User.Status \\
+AccountType & Account.Type \\
+Institution & Account.Institution \\
+CategoryKind & Category.Kind \\
+TransactionType & Transaction.Type \\
+IngestionSource & Transaction.Source \\
+CategorySource & ReceiptItem.CategorySource, Transaction.CategorySource \\
+BillingCycle & Bill.Cycle, Subscription.Cycle \\
+Frequency & HouseholdMember.AllowanceFrequency, SavingsGoal.Cadence \\
+HouseholdRole & HouseholdMember.Role, Invitation.Role \\
+InvitationStatus & Invitation.Status \\
+CashAuditResult & CashAudit.Result \\
+ImportFileKind & ImportBatch.FileKind \\
+ImportStatus & ImportBatch.Status \\
+RolloverMode & Budget.RolloverMode \\
+SubscriptionSource & Subscription.Source \\
+GoalMode & SavingsGoal.Mode \\
+GoalStatus & SavingsGoal.Status \\
+ContributionKind & GoalContribution.Kind \\
+NotificationType & Notification.Type, NotificationTypeSetting.Type \\
+NotificationPriority & Notification.Priority \\
+FlagKind & TransactionFlag.Kind \\
+FlagStatus & TransactionFlag.Status \\
+InstallmentStatus & InstallmentPlan.Status \\
+PayoffStrategy & DebtPayoffPlan.Strategy \\
+DebtPlanStatus & DebtPayoffPlan.Status \\
+AiMessageRole & AiMessage.Role \\
+ActionCardKind & AiActionCard.Kind \\
+ActionCardStatus & AiActionCard.Status \\
+\bottomrule
+\end{xltabular}
+\endgroup
+
+\subsection{Traceability}
+
+Table~\ref{tab:trace} links each use case to its module, its release, the user stories it implements, and the test cases that verify it in Chapter~6. Test case identifiers take the form T-UC$n$-$k$, where $n$ is the use case number and $k$ numbers the tests of that use case.
+
+\begingroup\small
+\begin{xltabular}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.1cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{1.1cm}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{1.8cm}@{}}
+\caption{Use case traceability (MVP = first release, P2 = second phase)}\label{tab:trace}\\
+\toprule
+\textbf{UC} & \textbf{Name} & \textbf{Module} & \textbf{Release} & \textbf{User stories} & \textbf{Tests} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{UC} & \textbf{Name} & \textbf{Module} & \textbf{Release} & \textbf{User stories} & \textbf{Tests} \\
+\midrule
+\endhead
+UC1 & Register Account & M1 & MVP & US 1.1 & T-UC1-$k$ \\
+UC39 & Verify Email (One-Time Code) & M1 & MVP & US 1.8 & T-UC39-$k$ \\
+UC38 & Log In & M1 & MVP & US 1.9 & T-UC38-$k$ \\
+UC5 & Reset / Recover Password & M1 & MVP (kid: P2) & US 1.5 & T-UC5-$k$ \\
+UC6 & Delete Account \& Data & M1 & P2 & US 1.6 & T-UC6-$k$ \\
+UC8 & Log Manual Expense & M2 & MVP & US 2.1 & T-UC8-$k$ \\
+UC9 & Attach Receipt Later & M2 & MVP & US 2.1 & T-UC9-$k$ \\
+UC44 & Record Income or Transfer & M2 & MVP & US 2.12 & T-UC44-$k$ \\
+UC10 & Check \& Confirm Daily Cash & M2 & MVP & US 2.2 & T-UC10-$k$ \\
+UC11 & Adjust Cash Discrepancy & M2 & MVP & US 2.3 & T-UC11-$k$ \\
+UC14 & Auto-Read Bank / Wallet SMS & M2 & MVP & US 2.6, US 2.7 & T-UC14-$k$ \\
+UC16 & Scan \& Split Receipt & M2 & MVP & US 2.9 & T-UC16-$k$ \\
+UC41 & Auto-Categorize Vendor & M2 & MVP & US 2.6, US 2.9 & T-UC41-$k$ \\
+UC42 & Capture Location Snapshot & M2 & MVP & US 2.10 & T-UC42-$k$ \\
+UC15 & Log Expense by Voice Note & M2 & P2 & US 2.8 & T-UC15-$k$ \\
+UC13 & Import Bank Statement & M2 & P2 & US 2.5 & T-UC13-$k$ \\
+UC43 & Manage Accounts & M3 & MVP & US 2.11 & T-UC43-$k$ \\
+UC12 & Search \& Filter Transactions & M3 & MVP & US 2.4 & T-UC12-$k$ \\
+UC45 & Edit / Delete Transaction & M3 & MVP & US 2.13 & T-UC45-$k$ \\
+UC40 & Manage Categories & M4 & MVP & US 3.10 & T-UC40-$k$ \\
+UC17 & Set Up Salary-Cycle Budget & M4 & MVP (alerts: P2) & US 3.1, 3.2, 3.6 & T-UC17-$k$ \\
+UC22 & Split Bill with Friends / Family & M4 & P2 & US 3.8 & T-UC22-$k$ \\
+UC23 & Set Up Budget Rollover Rules & M4 & P2 & US 3.9 & T-UC23-$k$ \\
+UC18 & View \& Manage Subscriptions & M5 & MVP (detection: P2) & US 3.11, 3.3, 6.6 & T-UC18-$k$ \\
+UC19 & Review Subscription Price Hike & M5 & P2 & US 3.4 & T-UC19-$k$ \\
+UC20 & Track Free Trials \& Cancellations & M5 & P2 & US 3.5 & T-UC20-$k$ \\
+UC21 & Audit Idle / Ghost Subscriptions & M5 & P2 & US 3.7 & T-UC21-$k$ \\
+UC2 & Invite Household Member & M6 & P2 & US 1.2, 1.3 & T-UC2-$k$ \\
+UC3 & Turn On Partner Sharing & M6 & P2 & US 1.3 & T-UC3-$k$ \\
+UC46 & Set Kid Allowance \& Spending Limit & M6 & P2 & US 1.10 & T-UC46-$k$ \\
+UC4 & Detach Account from Household & M6 & P2 & US 1.4 & T-UC4-$k$ \\
+UC7 & Graduate Account with Bank Card & M6 & P2 & US 1.7 & T-UC7-$k$ \\
+UC24 & Create a Savings Goal & M7 & P2 & US 4.1, 4.3 & T-UC24-$k$ \\
+UC25 & Add Money to Savings Goal & M7 & P2 & US 4.2, 4.6 & T-UC25-$k$ \\
+UC26 & Simulate Savings Scenarios & M7 & P2 & US 4.4 & T-UC26-$k$ \\
+UC27 & Pause, Withdraw, or Cancel Goal & M7 & P2 & US 4.5 & T-UC27-$k$ \\
+UC28 & View Notification Center & M8 & P2 & US 5.1--5.14, 5.16, 5.17 & T-UC28-$k$ \\
+UC29 & Change Notification Settings & M8 & P2 & US 5.15, 5.18, 5.19 & T-UC29-$k$ \\
+UC30 & View Financial Reports \& Charts & M9 & P2 & US 6.1--6.7, 7.3 & T-UC30-$k$ \\
+UC31 & Review Flagged Transactions & M9 & P2 & US 5.2, 6.8 & T-UC31-$k$ \\
+UC32 & Export Report to PDF or CSV & M9 & P2 & US 6.10 & T-UC32-$k$ \\
+UC33 & Ask AI Financial Questions & M10 & P2 & US 6.9, 7.1 & T-UC33-$k$ \\
+UC34 & Approve or Dismiss AI Action Cards & M10 & P2 & US 5.11, 7.2 & T-UC34-$k$ \\
+UC35 & Add \& Track an Installment Plan & M11 & P2 & US 9.1 & T-UC35-$k$ \\
+UC36 & Calculate Rewards vs.\ Fees & M11 & P2 & US 9.2 & T-UC36-$k$ \\
+UC37 & Get AI Debt Payoff Strategy & M11 & P2 & US 9.3 & T-UC37-$k$ \\
+\bottomrule
+\end{xltabular}
+\endgroup
+
+% ------------------------------------------------------------------
+\FloatBarrier
+\section{Non-functional Requirements and Constraints}
+\label{sec:nfr}
+
+Table~\ref{tab:nfr} lists the quality requirements of the system. Each one has a measurable target, so that it can be verified in Chapter~6, and is marked with the release from which it applies.
+
+\begingroup\small
+\begin{xltabular}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.1cm}>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{1cm}@{}}
+\caption{Non-functional requirements (MVP = first release, P2 = second phase)}\label{tab:nfr}\\
+\toprule
+\textbf{ID} & \textbf{Quality} & \textbf{Requirement} & \textbf{How it is verified} & \textbf{From} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Quality} & \textbf{Requirement} & \textbf{How it is verified} & \textbf{From} \\
+\midrule
+\endhead
+NFR1 & Security & Every request except registration, login and password recovery needs a valid session, and data is read and written only for the signed-in user. & A request with another user's identifiers returns no data. & MVP \\
+NFR2 & Security & Passwords are stored only as salted hashes; one-time codes expire after 10 minutes and can be used once; five failed logins lock the account for 15 minutes. & Database inspection; login and code tests. & MVP \\
+NFR3 & Security & All traffic between the app, the server and the AI services is encrypted (HTTPS). & Network inspection shows no plain-text traffic. & MVP \\
+NFR4 & Privacy & The raw text of an SMS never leaves the phone; only the extracted fields are sent. & Inspection of the requests sent by the app. & MVP \\
+NFR5 & Privacy & Location is optional, and every feature works without it. & All use cases pass with location denied. & MVP \\
+NFR6 & Privacy & Personal data is processed only for the app's own functions, in line with Egypt's Personal Data Protection Law No.~151 of 2020; the user can delete the account and all its data (UC6). & Review of the data stored per user; deletion test. & MVP; UC6 in P2 \\
+NFR7 & Privacy & Household members see each other's data only as shared: a partner only while sharing is on, a parent only the child's own data. & Access tests with each role. & P2 \\
+NFR8 & Accuracy & Amounts are stored as exact decimals with a currency code, never as floating-point numbers; every account balance equals the sum of its transactions. & Balance consistency test after a series of inserts, edits and deletes. & MVP \\
+NFR9 & AI control & AI suggestions never change the user's data without explicit approval, and every figure in an AI answer is checked against the user's data before it is shown. & Tests that a dismissed or expired card changes nothing; comparison of answers with database queries. & P2 \\
+NFR10 & Localization & The interface is available in Arabic (right to left) and English, and Arabic and English SMS messages, receipts and voice notes are supported. & All screens checked in both languages. & MVP \\
+NFR11 & Performance & The first page of the ledger and any search return within 2 seconds for a user with 10,000 transactions; an SMS transaction appears in the ledger within 5 seconds when the phone is online; a budget alert is sent within 60 seconds. & Timed tests on seeded data. & MVP; alert in P2 \\
+NFR12 & Reliability & If the server cannot be reached, transactions read from SMS are kept on the phone and sent later, without duplicates. & Test with the network switched off and on again. & MVP \\
+NFR13 & Usability & A manual expense can be recorded in under 15 seconds from the home screen; the child interface needs no reading beyond amounts and short labels. & Timed user test; review with children. & MVP; child in P2 \\
+\bottomrule
+\end{xltabular}
+\endgroup
+
+The system also works within the following constraints:
+
+\begin{itemize}
+  \item \textbf{Android only for SMS reading.} iOS does not allow apps to read SMS messages, so UC14 is available only on Android.
+  \item \textbf{SMS permission policy.} Google Play allows apps to receive SMS messages only for declared uses; reading bank messages for money management must be declared as such before the app is published in the store. The first release is distributed as an installable APK.
+  \item \textbf{Background location.} Android restricts location access while an app is closed, which is why UC42 depends on the ``Allow all the time'' permission.
+  \item \textbf{No bank connection.} The system does not connect to bank systems or move money; all data comes from the user, SMS messages, receipts, voice notes and imported statements.
+\end{itemize}

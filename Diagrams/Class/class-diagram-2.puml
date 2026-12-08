@@ -1,0 +1,134 @@
+@startuml class-diagram-2
+!include ../style.iuml
+hide empty members
+set separator none
+skinparam nodesep 30
+skinparam ranksep 35
+skinparam class {
+  BackgroundColor<<MVP>> #FFFFFF
+}
+title Class Diagram (Part 2: Budgets, Recurring Payments and Goals)
+
+class Budget <<MVP>> {
+  + Id : Guid
+  + UserId : Guid
+  + CategoryId : Guid
+  + Limit : Money
+  + CycleStartDay : int
+  + WarnAtPercent : int
+  + RolloverMode : RolloverMode
+  + RolloverCategoryId : Guid?
+  + RolloverGoalId : Guid?
+  + CarriedOver : Money
+  + CreatedByUserId : Guid?
+}
+class Subscription <<ISoftDeletable>> <<MVP>> {
+  + Id : Guid
+  + UserId : Guid
+  + Name : string
+  + Amount : Money
+  + Cycle : BillingCycle
+  + NextDueDate : DateOnly
+  + CategoryId : Guid?
+  + AccountId : Guid?
+  + IsActive : bool
+  + Source : SubscriptionSource
+  + IsTrial : bool
+  + TrialEndsAt : DateOnly?
+  + CancelUrl : string?
+  + LastActivityAt : DateTime?
+  + IsDeleted : bool
+  + DeletedAtUtc : DateTime?
+  --
+  + MonthlyCost : Money {readOnly}
+  + YearlyCost : Money {readOnly}
+}
+class SubscriptionPriceChange {
+  + Id : Guid
+  + SubscriptionId : Guid
+  + OldAmount : Money
+  + NewAmount : Money
+  + DetectedAtUtc : DateTime
+  + Accepted : bool
+}
+class Bill <<ISoftDeletable>> {
+  + Id : Guid
+  + UserId : Guid
+  + Name : string
+  + Provider : string?
+  + ProviderAccountNumber : string?
+  + EstimatedAmount : Money
+  + Cycle : BillingCycle
+  + NextDueDate : DateOnly
+  + RemindDaysBefore : int
+  + CategoryId : Guid?
+  + AccountId : Guid?
+  + IsActive : bool
+  + IsDeleted : bool
+  + DeletedAtUtc : DateTime?
+}
+class TransactionShare {
+  + Id : Guid
+  + TransactionId : Guid
+  + PersonName : string
+  + Amount : Money
+  + SettledByTransactionId : Guid?
+}
+class SavingsGoal <<ISoftDeletable>> {
+  + Id : Guid
+  + UserId : Guid
+  + Name : string
+  + TargetAmount : Money
+  + SavedAmount : Money
+  + Mode : GoalMode
+  + Cadence : Frequency
+  + TargetDate : DateOnly?
+  + PeriodicContribution : Money?
+  + LinkedAccountId : Guid?
+  + Status : GoalStatus
+  + CreatedAtUtc : DateTime
+  + IsDeleted : bool
+  + DeletedAtUtc : DateTime?
+}
+class GoalContribution <<ISoftDeletable>> {
+  + Id : Guid
+  + GoalId : Guid
+  + Kind : ContributionKind
+  + Amount : Money
+  + Reason : string?
+  + TransactionId : Guid?
+  + OccurredAtUtc : DateTime
+  + IsDeleted : bool
+  + DeletedAtUtc : DateTime?
+}
+class GoalMilestone {
+  + Id : Guid
+  + GoalId : Guid
+  + Percent : int
+  + FirstReachedAtUtc : DateTime
+  + Notified : bool
+}
+
+' classes detailed in another part (name only)
+class User <<MVP>>
+class Category <<MVP>>
+class Transaction <<MVP>>
+
+User "1" --> "0..*" Budget : sets
+Category "1" --> "0..1" Budget : limited by
+Transaction "1" *-- "0..*" TransactionShare : shared as
+User "1" --> "0..*" Subscription : tracks
+Transaction "0..*" --> "0..1" Subscription : pays
+Subscription "1" *-- "0..*" SubscriptionPriceChange : price history
+User "1" --> "0..*" Bill : tracks
+Transaction "0..*" --> "0..1" Bill : pays
+User "1" ----> "0..*" SavingsGoal : saves
+SavingsGoal "1" *-- "0..*" GoalContribution : receives
+GoalContribution "0..*" --> "0..1" Transaction : moves via
+SavingsGoal "1" *-- "0..4" GoalMilestone : reaches
+
+legend bottom left
+  <b><<MVP>></b> (white) = used by the first release.  Name-only boxes are detailed in another part.
+  <b>--></b> association    <b>*--</b> composition    <<ISoftDeletable>> = soft delete (IsDeleted, DeletedAtUtc)
+endlegend
+@enduml

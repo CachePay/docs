@@ -18,6 +18,7 @@ entity "Users" as users {
   *PreferredLanguage : text
   *Status : text
   PurgeScheduledAtUtc : timestamptz
+  CashCheckReminderTime : time
   *CreatedAtUtc : timestamptz
 }
 
@@ -38,6 +39,12 @@ entity "Accounts" as accounts {
   Last4Digits : varchar(4)
   *Balance : money
   *IsArchived : boolean
+  CreditLimit : money
+  StatementDay : int
+  PaymentDueDay : int
+  InterestRateApr : numeric
+  MinPaymentPercent : numeric
+  LateFee : money
 }
 
 entity "Categories" as categories {
@@ -64,6 +71,7 @@ entity "Transactions" as transactions {
   FK(LocationId) : uuid
   FK(SubscriptionId) : uuid
   FK(BillId) : uuid
+  FK(InstallmentPlanId) : uuid
   FK(ReceiptId) : uuid
   FK(ImportBatchId) : uuid
   *Type : text
@@ -339,6 +347,94 @@ entity "TransactionFlags" as flags {
   *CreatedAtUtc : timestamptz
 }
 
+' ================= card debts & installments =================
+entity "InstallmentPlans" as installments {
+  PK(Id) : uuid
+  --
+  *FK(UserId) : uuid
+  *FK(AccountId) : uuid
+  *Name : varchar
+  Merchant : varchar
+  *Principal : money
+  DownPayment : money
+  *Months : int
+  *MonthlyAmount : money
+  *AdminFee : money
+  *InterestRate : numeric
+  ExpectedRewards : money
+  *FirstDueDate : date
+  *PaidCount : int
+  *Status : text
+  *IsDeleted : boolean
+  DeletedAtUtc : timestamptz
+}
+
+entity "DebtPayoffPlans" as payoffplans {
+  PK(Id) : uuid
+  --
+  *FK(UserId) : uuid
+  *Strategy : text
+  *MonthlyBudget : money
+  *Status : text
+  *CreatedAtUtc : timestamptz
+}
+
+entity "DebtPayoffSteps" as payoffsteps {
+  PK(Id) : uuid
+  --
+  *FK(PlanId) : uuid
+  FK(AccountId) : uuid
+  FK(InstallmentPlanId) : uuid
+  *Rank : int
+  *SuggestedAmount : money
+  *DueDate : date
+  *Reason : varchar
+}
+
+' ================= AI suite =================
+entity "AiConversations" as aiconvs {
+  PK(Id) : uuid
+  --
+  *FK(UserId) : uuid
+  Title : varchar
+  *CreatedAtUtc : timestamptz
+}
+
+entity "AiMessages" as aimsgs {
+  PK(Id) : uuid
+  --
+  *FK(ConversationId) : uuid
+  *Role : text
+  *Content : text
+  AgentName : varchar
+  *CreatedAtUtc : timestamptz
+}
+
+entity "AiActionCards" as aicards {
+  PK(Id) : uuid
+  --
+  *FK(UserId) : uuid
+  FK(MessageId) : uuid
+  *Kind : text
+  *Title : varchar
+  *Explanation : text
+  *PayloadJson : jsonb
+  *Status : text
+  *CreatedAtUtc : timestamptz
+  DecidedAtUtc : timestamptz
+}
+
+entity "AiReportSummaries" as aisummaries {
+  PK(Id) : uuid
+  --
+  *FK(UserId) : uuid
+  *PeriodStart : date
+  *PeriodEnd : date
+  *Language : text
+  *Text : text
+  *CreatedAtUtc : timestamptz
+}
+
 ' ================= relationships =================
 aspnet ||.right.|| users : same Id
 
@@ -384,10 +480,25 @@ users ||--o| prefs : configures
 users ||--o{ typesettings : configures
 transactions ||--o{ flags : flagged by
 
+users ||--o{ installments : tracks
+accounts ||--o{ installments : financed on
+installments |o--o{ transactions : paid by
+users ||--o{ payoffplans : receives
+payoffplans ||--|{ payoffsteps : ranks
+accounts |o--o{ payoffsteps : paid down by
+installments |o--o{ payoffsteps : paid down by
+
+users ||--o{ aiconvs : asks
+aiconvs ||--o{ aimsgs : contains
+users ||--o{ aicards : decides
+aimsgs |o--o{ aicards : proposes
+users ||--o{ aisummaries : reads
+
 legend bottom left
   <b><u>Id</u></b> primary key    <i>Id</i> foreign key    <b><u><i>Id</i></u></b> primary + foreign key    <b>*</b> NOT NULL    <<UK>> unique
   <b>money</b> = two columns: <i>_Amount</i> numeric(18,4) + <i>_Currency</i> char(3), default EGP. Enums are stored as text.
-  UK pairs: Budgets (UserId, CategoryId), Transactions (UserId, SourceHash), NotificationTypeSettings (UserId, Type).
+  UK pairs: Budgets (UserId, CategoryId), Transactions (UserId, SourceHash), NotificationTypeSettings (UserId, Type), AiReportSummaries (UserId, PeriodStart).
+  Credit-card columns on Accounts are filled only when Type = CreditCard.
   A scanned receipt is split into one transaction per item category. IsDeleted / DeletedAtUtc = soft delete.
 endlegend
 @enduml

@@ -1,22 +1,31 @@
 @startuml
-title Register Primary Account (US 1.1) - Simple
+title Register Account (UC1) - Simple
 
-actor "New User" as U
+actor "Guest" as U
 participant "Mobile App" as App
 participant "Backend Server" as API
 database "Database" as DB
+participant "Email Service" as Mail <<External>>
 
 U -> App : Fill first name, last name, email & password
+App -> App : Check required fields, email format, password rules
 App -> API : Register request
 API -> DB : Is this email already registered?
 DB --> API : Result
-alt Email is new
-  API -> DB : Create primary account (admin access)
-  DB --> API : Account created
-  API --> App : Registration successful
-  App --> U : Open home dashboard
-else Email already registered
+alt Email already registered
   API --> App : Email already in use
-  App --> U : Show error + Login / Recover password link
+  App --> U : Show error + "Log in" / "Forgot password?" links
+else Weak password or invalid field
+  API --> App : Validation error
+  App --> U : Highlight invalid fields
+else Email is new and input is valid
+  API -> DB : Create user (status = unverified)
+  API -> DB : Copy default categories + create empty cash wallet
+  API -> DB : Store one-time code with expiry time
+  API -> Mail : Send verification code
+  Mail --> U : Email with one-time code
+  API --> App : Account created, verification required
+  App --> U : Open "Enter code" screen
+  ref over U, Mail : Verify Email (UC39)
 end
 @enduml

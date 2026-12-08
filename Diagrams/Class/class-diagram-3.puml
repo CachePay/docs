@@ -1,0 +1,91 @@
+@startuml class-diagram-3
+!include ../style.iuml
+hide empty members
+set separator none
+skinparam nodesep 30
+skinparam ranksep 35
+skinparam class {
+  BackgroundColor<<MVP>> #FFFFFF
+}
+title Class Diagram (Part 3: Household, Notifications and Flags)
+
+class Household {
+  + Id : Guid
+  + Name : string
+  + OwnerId : Guid
+  + SharePrimaryWithPartner : bool
+  + CreatedAtUtc : DateTime
+}
+class HouseholdMember {
+  + Id : Guid
+  + HouseholdId : Guid
+  + UserId : Guid
+  + Role : HouseholdRole
+  + JoinedAtUtc : DateTime
+  + AllowanceAmount : Money?
+  + AllowanceFrequency : Frequency?
+  + SpendLimit : Money?
+}
+class Invitation {
+  + Id : Guid
+  + HouseholdId : Guid
+  + Code : string
+  + Role : HouseholdRole
+  + InvitedEmail : string?
+  + ExpiresAtUtc : DateTime
+  + Status : InvitationStatus
+  + AcceptedByUserId : Guid?
+}
+class Notification {
+  + Id : Guid
+  + UserId : Guid
+  + Type : NotificationType
+  + Priority : NotificationPriority
+  + Title : string
+  + Body : string
+  + TargetType : string?
+  + TargetId : Guid?
+  + IsRead : bool
+  + PushedAtUtc : DateTime?
+  + CreatedAtUtc : DateTime
+}
+class NotificationPreference {
+  + UserId : Guid
+  + QuietStart : TimeOnly?
+  + QuietEnd : TimeOnly?
+  + DailyNonCriticalCap : int
+  + DefaultWarnPercent : int
+}
+class NotificationTypeSetting {
+  + Id : Guid
+  + UserId : Guid
+  + Type : NotificationType
+  + Enabled : bool
+}
+class TransactionFlag {
+  + Id : Guid
+  + TransactionId : Guid
+  + Kind : FlagKind
+  + Reason : string
+  + Status : FlagStatus
+  + CreatedAtUtc : DateTime
+}
+
+' classes detailed in another part (name only)
+class User <<MVP>>
+class Transaction <<MVP>>
+
+User "1" ---> "0..*" Household : owns
+Household "1" *-- "1..*" HouseholdMember : has
+User "1" --> "0..1" HouseholdMember : belongs as
+Household "1" *-- "0..*" Invitation : issues
+User "1" ----> "0..*" Notification : receives
+User "1" ----> "0..1" NotificationPreference : configures
+User "1" ----> "0..*" NotificationTypeSetting : configures
+Transaction "1" *-- "0..*" TransactionFlag : flagged by
+
+legend bottom left
+  <b><<MVP>></b> (white) = used by the first release.  Name-only boxes are detailed in another part.
+  <b>--></b> association    <b>*--</b> composition    <<ISoftDeletable>> = soft delete (IsDeleted, DeletedAtUtc)
+endlegend
+@enduml

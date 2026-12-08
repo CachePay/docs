@@ -1,0 +1,27 @@
+@startuml
+left to right direction
+skinparam usecase {
+  BackgroundColor #E6E6E6
+  BackgroundColor<<MVP>> #FFFFFF
+  BorderThickness<<MVP>> 2
+}
+
+actor "User" as U
+actor "AI Financial\nAdvisor" as ADV <<System>>
+
+rectangle "M11 Card Debts & Installments" {
+  usecase "UC35 Add & Track\nan Installment Plan" as UC35
+  usecase "UC36 Calculate Rewards\nvs. Fees" as UC36
+  usecase "UC37 Get AI Debt\nPayoff Strategy" as UC37
+}
+
+U --> UC35
+U --> UC37
+UC36 ..> UC35 : <<extend>>
+UC37 --> ADV
+
+legend bottom right
+  <b>«MVP»</b> white, thick border = first release
+  grey = second phase
+endlegend
+@enduml

@@ -1,5 +1,5 @@
 @startuml
-title Approve or Dismiss AI Action Card (US 7.2) - Simple
+title Approve or Dismiss AI Action Card (UC34) - Simple
 
 actor "User" as U
 participant "Mobile App" as App

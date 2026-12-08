@@ -1,0 +1,37 @@
+@startuml
+left to right direction
+skinparam usecase {
+  BackgroundColor #E6E6E6
+  BackgroundColor<<MVP>> #FFFFFF
+  BorderThickness<<MVP>> 2
+}
+
+actor "Guest" as G
+actor "User" as U
+actor "Primary User" as P
+actor "Email Service" as Mail <<System>>
+
+rectangle "M1 Account & Authentication" {
+  usecase "UC1 Register\nAccount" as UC1 <<MVP>>
+  usecase "UC39 Verify Email\n(One-Time Code)" as UC39 <<MVP>>
+  usecase "UC38 Log In" as UC38 <<MVP>>
+  usecase "UC5 Reset / Recover\nPassword" as UC5 <<MVP>>
+  usecase "Approve Kid\nPIN Reset" as KP
+  usecase "UC6 Delete Account\n& Data" as UC6
+}
+
+G --> UC1
+G --> UC38
+G --> UC5
+UC1 ..> UC39 : <<include>>
+UC39 --> Mail
+UC5 --> Mail
+KP ..> UC5 : <<extend>>\n[kid account]
+P --> KP
+U --> UC6
+
+legend bottom right
+  <b>«MVP»</b> white, thick border = first release
+  grey = second phase
+endlegend
+@enduml

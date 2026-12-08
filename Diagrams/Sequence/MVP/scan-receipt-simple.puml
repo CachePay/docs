@@ -1,0 +1,34 @@
+@startuml
+title Scan & Split Receipt (UC16) - Simple
+
+actor "User" as U
+participant "Mobile App" as App
+participant "AI Service" as AI <<External>>
+participant "Backend Server" as API
+database "Database" as DB
+
+U -> App : Take photo of receipt
+App -> AI : OCR request (receipt image)
+AI --> App : Merchant, date, total & line items
+App -> API : Save receipt (image key, merchant, line items)
+loop each line item
+  API -> DB : Find matching vendor rule
+  alt Rule found
+    API -> API : Use the rule's category
+  else No rule
+    API -> AI : Categorize item
+    AI --> API : Suggested category
+  end
+end
+API --> App : Items with suggested categories
+App --> U : Show items grouped by category for review
+U -> App : Correct categories if needed, tap Save
+App -> API : Confirm receipt
+API -> DB : Save receipt + items
+API -> DB : Insert one transaction per category
+opt User changed a category
+  API -> DB : Learn vendor rule
+end
+API --> App : Saved
+App --> U : Expenses added to ledger
+@enduml

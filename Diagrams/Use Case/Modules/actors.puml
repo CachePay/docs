@@ -1,0 +1,15 @@
+@startuml
+left to right direction
+actor "Guest" as G
+actor "User" as U
+actor "Primary User" as P
+actor "Partner" as PA
+actor "Kid" as K
+U -up-|> G
+P -up-|> U
+PA -up-|> U
+K -up-|> U
+note right of P : first release (MVP):\nthe only account type
+note right of PA : second phase
+note right of K : second phase
+@enduml

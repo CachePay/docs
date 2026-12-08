@@ -1,42 +1,70 @@
 @startuml
-title Register Primary Account (US 1.1 / UC 1) - Detailed
+title Register Account + Verify Email (UC1, UC39) - Detailed
 autonumber
 
-actor "New User" as U
+actor "Guest" as U
 boundary "Mobile App" as App
 control "Auth Service" as Auth
-control "Household Service" as HH
+control "Onboarding Service" as Onb
 database "Database" as DB
 participant "Email Service" as Mail <<External>>
 
 U -> App : Open registration screen
 U -> App : Submit first name, last name, email, password
 activate App
-App -> App : Validate fields & password complexity
+App -> App : Validate required fields, email format, password complexity
 alt Password is weak or a field is missing
   App --> U : Show validation errors
 else Input is valid
   App -> Auth : POST /auth/register (name, email, password)
   activate Auth
-  Auth -> Auth : Re-check password complexity rules
+  Auth -> Auth : Re-check input and password complexity rules
   Auth -> DB : Check email uniqueness
   DB --> Auth : Exists? (yes / no)
   alt Email already registered
     Auth --> App : 409 Conflict - email in use
-    App --> U : Show error + Login / Password recovery link
+    App --> U : Show error + "Log in" / "Forgot password?" links
   else Email is new
     Auth -> Auth : Hash password
-    Auth -> DB : Insert user (role = Primary, admin access)
+    Auth -> DB : Insert user (status = unverified)
     DB --> Auth : userId
-    Auth -> HH : Create household (owner = userId)
-    HH -> DB : Insert household record
-    DB --> HH : householdId
-    HH --> Auth : Household ready
-    Auth -> Mail : Send welcome / email verification link
-    Auth --> App : 201 Created + access token
-    App --> U : Open primary dashboard (full access)
+    Auth -> Onb : Set up new user (userId)
+    activate Onb
+    Onb -> DB : Copy default categories to the user
+    Onb -> DB : Create cash wallet account (balance 0)
+    Onb --> Auth : Done
+    deactivate Onb
+    Auth -> Auth : Generate 6-digit one-time code
+    Auth -> DB : Store code hash + expiry (e.g. 10 minutes)
+    Auth -> Mail : Send verification code
+    Mail --> U : Email with one-time code
+    Auth --> App : 201 Created (verification required)
+    App --> U : Open "Enter code" screen
   end
   deactivate Auth
 end
+deactivate App
+
+== Verify Email (UC39) ==
+U -> App : Enter the code
+activate App
+App -> Auth : POST /auth/verify-email (email, code)
+activate Auth
+Auth -> DB : Load code hash + expiry
+DB --> Auth : Stored code
+alt Code matches and not expired
+  Auth -> DB : Mark email verified, delete code
+  Auth --> App : 200 OK
+  App --> U : "Email verified" + open login screen
+else Wrong or expired code
+  Auth --> App : 400 Invalid code
+  App --> U : Show error + "Send a new code"
+  opt User taps "Send a new code"
+    App -> Auth : POST /auth/resend-code (email)
+    Auth -> DB : Replace code + expiry
+    Auth -> Mail : Send new code
+  end
+end
+deactivate Auth
 deactivate App
 @enduml

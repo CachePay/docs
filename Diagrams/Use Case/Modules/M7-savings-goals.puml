@@ -1,0 +1,27 @@
+@startuml
+left to right direction
+skinparam usecase {
+  BackgroundColor #E6E6E6
+  BackgroundColor<<MVP>> #FFFFFF
+  BorderThickness<<MVP>> 2
+}
+
+actor "User" as U
+
+rectangle "M7 Savings Goals" {
+  usecase "UC24 Create a\nSavings Goal" as UC24
+  usecase "UC25 Add Money to\nSavings Goal" as UC25
+  usecase "UC26 Simulate Savings\nScenarios" as UC26
+  usecase "UC27 Pause, Withdraw\nor Cancel Goal" as UC27
+}
+
+U --> UC24
+U --> UC25
+U --> UC27
+UC26 ..> UC24 : <<extend>>
+
+legend bottom right
+  <b>«MVP»</b> white, thick border = first release
+  grey = second phase
+endlegend
+@enduml

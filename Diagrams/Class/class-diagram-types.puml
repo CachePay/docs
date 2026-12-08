@@ -1,0 +1,232 @@
+@startuml class-diagram-types
+!include ../style.iuml
+hide empty methods
+set separator none
+skinparam ranksep 22
+skinparam nodesep 40
+title Qersh - Class Diagram (Value Object and Enumerations)
+
+package "Qersh.Domain.Common" {
+  class Money <<record>> {
+    + Amount : decimal
+    + Currency : string = "EGP"
+    --
+    + {static} Zero(currency : string = "EGP") : Money
+  }
+  enum Language <<enumeration>> {
+    En
+    Ar
+  }
+  enum UserStatus <<enumeration>> {
+    Active
+    PendingDeletion
+    Deactivated
+  }
+  enum AccountType <<enumeration>> {
+    BankAccount
+    Card
+    CreditCard
+    EWallet
+    Cash
+  }
+  enum Institution <<enumeration>> {
+    None
+    CIB
+    NBE
+    BanqueMisr
+    QNB
+    HSBC
+    AlexBank
+    AAIB
+    BanqueDuCaire
+    InstaPay
+    VodafoneCash
+    OrangeCash
+    EtisalatCash
+    WePay
+    Other
+  }
+  enum CategoryKind <<enumeration>> {
+    Expense
+    Income
+    Transfer
+  }
+  enum TransactionType <<enumeration>> {
+    Expense
+    Income
+  }
+  enum IngestionSource <<enumeration>> {
+    Manual
+    Sms
+    Ocr
+    Voice
+    Import
+  }
+  enum CategorySource <<enumeration>> {
+    User
+    VendorRule
+    Ai
+    Default
+  }
+  enum BillingCycle <<enumeration>> {
+    Monthly
+    Yearly
+  }
+  enum Frequency <<enumeration>> {
+    Weekly
+    BiWeekly
+    Monthly
+    Yearly
+  }
+  enum HouseholdRole <<enumeration>> {
+    Primary
+    Partner
+    Kid
+  }
+  enum InvitationStatus <<enumeration>> {
+    Pending
+    Accepted
+    Expired
+    Revoked
+  }
+  enum CashAuditResult <<enumeration>> {
+    Confirmed
+    Adjusted
+  }
+  enum ImportFileKind <<enumeration>> {
+    Csv
+    Excel
+    Pdf
+  }
+  enum ImportStatus <<enumeration>> {
+    Preview
+    Imported
+    Failed
+    Undone
+  }
+  enum RolloverMode <<enumeration>> {
+    None
+    NextPeriod
+    Category
+    Goal
+  }
+  enum SubscriptionSource <<enumeration>> {
+    Manual
+    Detected
+  }
+  enum GoalMode <<enumeration>> {
+    TargetDate
+    FixedContribution
+  }
+  enum GoalStatus <<enumeration>> {
+    Active
+    Paused
+    Completed
+    Cancelled
+  }
+  enum ContributionKind <<enumeration>> {
+    Deposit
+    Withdrawal
+  }
+  enum NotificationType <<enumeration>> {
+    BudgetApproaching
+    BudgetExceeded
+    SpendingSpike
+    BillDue
+    SubscriptionRenewal
+    LowBalancePredicted
+    UnusualTransaction
+    GoalMilestone
+    GoalBehind
+    WeeklySummary
+    MonthlyReport
+    KidLimitExceeded
+    AccountDetached
+    DebtPaymentDue
+    SubscriptionPriceHike
+    TrialEnding
+    AiRecommendation
+    AtmCashCredited
+  }
+  enum NotificationPriority <<enumeration>> {
+    Normal
+    Critical
+  }
+  enum FlagKind <<enumeration>> {
+    Unusual
+    Duplicate
+  }
+  enum FlagStatus <<enumeration>> {
+    Open
+    ConfirmedNormal
+    ReportedFraud
+  }
+  enum InstallmentStatus <<enumeration>> {
+    Active
+    Completed
+    Cancelled
+  }
+  enum PayoffStrategy <<enumeration>> {
+    Hybrid
+    Avalanche
+    Snowball
+  }
+  enum DebtPlanStatus <<enumeration>> {
+    Proposed
+    Accepted
+    Dismissed
+  }
+  enum AiMessageRole <<enumeration>> {
+    User
+    Assistant
+  }
+  enum ActionCardKind <<enumeration>> {
+    MoveBudgetFunds
+    ChangeBudgetLimit
+    AdjustGoalContribution
+    CancelSubscription
+  }
+  enum ActionCardStatus <<enumeration>> {
+    Pending
+    Approved
+    Dismissed
+    Expired
+  }
+}
+
+' grid layout
+Money -[hidden]down- CategoryKind
+CategoryKind -[hidden]down- Frequency
+Frequency -[hidden]down- ImportStatus
+ImportStatus -[hidden]down- ContributionKind
+Language -[hidden]down- TransactionType
+TransactionType -[hidden]down- HouseholdRole
+HouseholdRole -[hidden]down- RolloverMode
+RolloverMode -[hidden]down- NotificationType
+UserStatus -[hidden]down- IngestionSource
+IngestionSource -[hidden]down- InvitationStatus
+InvitationStatus -[hidden]down- SubscriptionSource
+SubscriptionSource -[hidden]down- NotificationPriority
+AccountType -[hidden]down- CategorySource
+CategorySource -[hidden]down- CashAuditResult
+CashAuditResult -[hidden]down- GoalMode
+GoalMode -[hidden]down- FlagKind
+Institution -[hidden]down- BillingCycle
+BillingCycle -[hidden]down- ImportFileKind
+ImportFileKind -[hidden]down- GoalStatus
+GoalStatus -[hidden]down- FlagStatus
+ContributionKind -[hidden]down- InstallmentStatus
+NotificationType -[hidden]down- PayoffStrategy
+NotificationPriority -[hidden]down- DebtPlanStatus
+FlagKind -[hidden]down- AiMessageRole
+FlagStatus -[hidden]down- ActionCardKind
+InstallmentStatus -[hidden]right- ActionCardStatus
+Money -[hidden]right- Language
+Language -[hidden]right- UserStatus
+UserStatus -[hidden]right- AccountType
+AccountType -[hidden]right- Institution
+
+legend bottom left
+  Money: exact decimal, stored as numeric(18,4) + currency code. No floating point. Enumerations are stored in the database as text.
+endlegend
+@enduml

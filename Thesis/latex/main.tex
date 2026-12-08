@@ -1,0 +1,69 @@
+% Qersh graduation thesis (GRAD I). Compile with LuaLaTeX + Biber:  latexmk  (see latexmkrc)
+\documentclass[12pt,oneside]{report}
+
+% ---------- page and type (template: US Letter, 1 in margins) ----------
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{fontspec}
+\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]  % Times-style (TeX Gyre Termes)
+\newfontfamily\arabicfont{Amiri-Regular}[Extension=.ttf,Script=Arabic,Renderer=HarfBuzz]  % Arabic app names in references
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{microtype}
+
+% ---------- content ----------
+\usepackage{graphicx}
+\usepackage{float,placeins}
+\makeatletter   % pages holding only floats: stack from the top, no stretched gaps
+\setlength\@fptop{0pt}\setlength\@fpsep{24pt plus 4pt}\setlength\@fpbot{0pt plus 1fil}
+\makeatother
+\graphicspath{{figures/}{../../Diagrams/}}   % diagrams used straight from docs/Diagrams
+\usepackage{booktabs,array,tabularx,xltabular,makecell,amssymb}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+\usepackage[hidelinks]{hyperref}
+\usepackage[style=ieee,backend=biber]{biblatex}
+\addbibresource{refs.bib}
+
+% ---------- headings: "Chapter 1: Introduction" like the Word draft ----------
+\usepackage{titlesec}
+\titleformat{\chapter}[hang]{\normalfont\LARGE\bfseries}{Chapter \thechapter:}{0.5em}{}
+\titlespacing*{\chapter}{0pt}{0pt}{18pt}
+\titleformat*{\section}{\normalfont\Large\bfseries}
+\titleformat*{\subsection}{\normalfont\large\bfseries}
+
+% ---------- project names ----------
+\newcommand{\appname}{Qersh}   % our app; change here only
+\renewcommand{\contentsname}{Table of Contents}
+
+\begin{document}
+
+% ---------- front matter ----------
+\pagenumbering{roman}
+\input{chapters/titlepage}
+\begingroup
+\singlespacing          % keep each list on as few pages as possible
+\tableofcontents
+\listoffigures
+\listoftables
+\endgroup
+
+% ---------- chapters (GRAD I 7-chapter structure) ----------
+\clearpage
+\pagenumbering{arabic}
+\input{chapters/ch1}
+\input{chapters/ch2}
+\input{chapters/ch3}
+% \input{chapters/ch4}  % AI Core Engine
+% \input{chapters/ch5}  % System Design
+% \input{chapters/ch6}  % Results
+% \input{chapters/ch7}  % Conclusion
+
+\printbibliography[heading=bibintoc,title={References}]
+
+% ---------- appendices (template letters A-H) ----------
+\appendix
+\titleformat{\chapter}[hang]{\normalfont\LARGE\bfseries}{Appendix \thechapter:}{0.5em}{}
+\setcounter{chapter}{3}   % next is D
+\input{chapters/appendixD}
+
+\end{document}

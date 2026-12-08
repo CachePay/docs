@@ -13,6 +13,9 @@ A comprehensive, consolidated repository of all functional features, user storie
    - [US 1.5: Forgot Password & Account Recovery for All Account Types](#us-15-forgot-password--account-recovery-for-all-account-types)
    - [US 1.6: Account Deletion & Data Wipe for All Account Types](#us-16-account-deletion--data-wipe-for-all-account-types)
    - [US 1.7: Card-Issued Sub-Account Detachment & Account Graduation](#us-17-card-issued-sub-account-detachment--account-graduation)
+   - [US 1.8: Email Verification with One-Time Code](#us-18-email-verification-with-one-time-code)
+   - [US 1.9: Secure Login](#us-19-secure-login)
+   - [US 1.10: Kid Allowance & Spending Limit](#us-110-kid-allowance--spending-limit)
 2. [Feature 2: Transaction Logging, Cash Management & Automated Ingestion](#feature-2-transaction-logging-cash-management--automated-ingestion)
    - [US 2.1: Manual Expense Logging with "Add Receipt Later" Tag](#us-21-manual-expense-logging-with-add-receipt-later-tag)
    - [US 2.2: Daily Cash Audit & Pocket Reconciliation Prompt](#us-22-daily-cash-audit--pocket-reconciliation-prompt)
@@ -24,6 +27,9 @@ A comprehensive, consolidated repository of all functional features, user storie
    - [US 2.8: AI Voice Note Expense Logging (Egyptian Arabic & English)](#us-28-ai-voice-note-expense-logging-egyptian-arabic--english)
    - [US 2.9: Bilingual OCR Receipt Scanning & Itemized Category Splitting](#us-29-bilingual-ocr-receipt-scanning--itemized-category-splitting)
    - [US 2.10: GPS Mini-Map Tagging on Transaction Arrival](#us-210-gps-mini-map-tagging-on-transaction-arrival)
+   - [US 2.11: Manage Bank Accounts, Cards, E-Wallets and Cash Wallet](#us-211-manage-bank-accounts-cards-e-wallets-and-cash-wallet)
+   - [US 2.12: Record Income and Transfers Between Own Accounts](#us-212-record-income-and-transfers-between-own-accounts)
+   - [US 2.13: Edit and Delete Transactions](#us-213-edit-and-delete-transactions)
 3. [Feature 3: Smart Budgeting & Subscription Management](#feature-3-smart-budgeting--subscription-management)
    - [US 3.1: Custom Salary Cycle Budgeting](#us-31-custom-salary-cycle-budgeting)
    - [US 3.2: Real-Time Budget Utilization Alerts](#us-32-real-time-budget-utilization-alerts)
@@ -34,6 +40,8 @@ A comprehensive, consolidated repository of all functional features, user storie
    - [US 3.7: Unused & Ghost Subscription Identification](#us-37-unused--ghost-subscription-identification)
    - [US 3.8: One-Tap Category Fund Splitting for Shared Bills](#us-38-one-tap-category-fund-splitting-for-shared-bills)
    - [US 3.9: Budget Carryover and Rollover](#us-39-budget-carryover-and-rollover)
+   - [US 3.10: Manage Spending Categories](#us-310-manage-spending-categories)
+   - [US 3.11: Manual Subscription List](#us-311-manual-subscription-list)
 4. [Feature 4: Financial Goal Planning & Savings Tracking](#feature-4-financial-goal-planning--savings-tracking)
    - [US 4.1: Multi-Cadence Savings Goals Setup & Calculation](#us-41-multi-cadence-savings-goals-setup--calculation)
    - [US 4.2: Savings Contribution & Fund Allocation Tracking](#us-42-savings-contribution--fund-allocation-tracking)
@@ -148,6 +156,34 @@ Manages multi-tier household account hierarchies, including primary administrato
 
 ---
 
+### US 1.8: Email Verification with One-Time Code
+* **User Story:** As a newly registered user, I want to confirm my email address with a one-time code so that only I can use the account and recover it later.
+* **Acceptance Criteria:**
+  * **Given** a new account has been created, **when** registration finishes, **then** a 6-digit one-time code valid for 10 minutes is emailed to the registered address and the app opens the code entry screen.
+  * **Given** the user enters the correct code before it expires, **when** they submit it, **then** the email is marked as verified and the user can log in.
+  * **Given** a wrong or expired code, or five wrong attempts, **when** the user submits it, **then** the code is rejected and a "Send a new code" action is offered.
+
+---
+
+### US 1.9: Secure Login
+* **User Story:** As a registered user, I want to log in with my email and password so that I can reach my financial data securely.
+* **Acceptance Criteria:**
+  * **Given** a verified account and correct credentials, **when** the user logs in, **then** a session is started and the home screen shows every account balance and the cash wallet.
+  * **Given** a wrong email or password, **when** the user logs in, **then** one generic error is shown with a "Forgot password?" link, and five failed attempts lock the account for 15 minutes.
+  * **Given** an account whose email is not yet verified, **when** the user logs in, **then** the app asks the user to complete email verification (US 1.8).
+
+---
+
+### US 1.10: Kid Allowance & Spending Limit
+* **User Story:** As a Primary User (parent), I want to set my child's allowance and a spending limit so that I can supervise their spending while they learn to manage money.
+* **Acceptance Criteria:**
+  * **Given** a child has joined the household, **when** the parent sets an allowance amount, a frequency (weekly or monthly) and a spending limit, **then** they are saved on the child's household membership.
+  * **Given** an allowance and limit are set, **when** the child opens the app, **then** the dashboard shows the allowance and how much of the limit is left.
+  * **Given** the child's spending passes the limit, **when** the transaction is recorded, **then** the parent receives an alert.
+  * **Given** the parent sets a limit lower than what the child has already spent in the period, **when** they save it, **then** the parent is warned at once.
+
+---
+
 # Feature 2: Transaction Logging, Cash Management & Automated Ingestion
 
 ### Overview
@@ -235,6 +271,32 @@ Provides an omnichannel financial recording engine that supports manual input wi
 
 ---
 
+### US 2.11: Manage Bank Accounts, Cards, E-Wallets and Cash Wallet
+* **User Story:** As a user, I want to add and maintain the accounts where my money is held so that every transaction is recorded against the right place and I can see each balance.
+* **Acceptance Criteria:**
+  * **Given** the user opens the accounts list, **when** they add an account with name, type (bank account, debit card, credit card or e-wallet), institution, last four digits and opening balance, **then** it appears on the home screen and can be chosen for transactions.
+  * **Given** a credit card account, **when** the user edits it, **then** they can enter the credit limit, statement day and payment due day.
+  * **Given** an account with history, **when** the user archives it, **then** it is hidden from new transactions but its history is kept; the cash wallet cannot be archived.
+
+---
+
+### US 2.12: Record Income and Transfers Between Own Accounts
+* **User Story:** As a user, I want to record income and transfers between my own accounts so that my balances stay correct and transfers are not counted as spending.
+* **Acceptance Criteria:**
+  * **Given** the user records income with amount, date, income category and receiving account, **when** they save it, **then** that account's balance increases.
+  * **Given** the user records a transfer between two of their accounts, **when** they save it, **then** an outgoing and an incoming transaction are created and linked, both balances update, and no budget is affected.
+
+---
+
+### US 2.13: Edit and Delete Transactions
+* **User Story:** As a user, I want to correct or delete a transaction so that my ledger, balances and budgets reflect reality.
+* **Acceptance Criteria:**
+  * **Given** a transaction in the ledger, **when** the user edits its amount, date, category, vendor, note or account, **then** the affected balances and budgets are recalculated.
+  * **Given** the user changes the category of an automatically categorized transaction, **when** they save, **then** the app learns a vendor rule so the same vendor is categorized that way next time.
+  * **Given** the user deletes a transaction, **when** they confirm, **then** it is removed from the ledger, balances and budgets but kept as deleted so it can be restored; deleting one side of a transfer deletes both.
+
+---
+
 # Feature 3: Smart Budgeting & Subscription Management
 
 ### Overview
@@ -311,6 +373,24 @@ Enables users to align budget resets with actual payroll cadences, monitor live 
 * **Acceptance Criteria:**
   * **Given** a budget period concludes with a positive remaining balance in one or more categories, **when** flexible carryover is enabled for those categories, **then** the exact unspent amount is automatically rolled over and added to the subsequent month's allocation.
   * **Given** a user prefers to redirect leftover funds, **when** they configure the rollover destination, **then** the remaining funds can be directed into an emergency savings goal or alternate budget category.
+
+---
+
+### US 3.10: Manage Spending Categories
+* **User Story:** As a user, I want to add, rename, recolour and archive my categories in Arabic and English so that they match how I think about my spending.
+* **Acceptance Criteria:**
+  * **Given** a new user, **when** registration completes, **then** a default set of categories is copied to the user.
+  * **Given** the category list, **when** the user adds or edits a category (English and Arabic name, icon, colour, expense or income type), **then** the change is saved and used in new transactions.
+  * **Given** a category with history, **when** the user archives it, **then** it is hidden from new transactions but kept for past ones; system categories such as "Cash Discrepancy" can be edited but not deleted.
+
+---
+
+### US 3.11: Manual Subscription List
+* **User Story:** As a user, I want to list my subscriptions by hand with their cost, billing cycle and next due date so that I know what they cost per month and per year before automatic detection is available.
+* **Acceptance Criteria:**
+  * **Given** the user adds a subscription with name, amount, monthly or yearly cycle and next due date, **when** they save it, **then** the list shows its monthly and yearly cost and next due date.
+  * **Given** a subscription is paid, **when** the user taps "Mark as paid", **then** an expense linked to the subscription is recorded and the next due date moves forward by one cycle.
+  * **Given** a stopped subscription, **when** the user marks it inactive, **then** it no longer counts in the totals.
 
 ---
 

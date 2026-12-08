@@ -1,0 +1,504 @@
+@startuml erd
+!include ../style.iuml
+hide methods
+hide stereotypes
+left to right direction
+skinparam nodesep 18
+skinparam ranksep 90
+title Qersh - Entity Relationship Diagram (Domain Tables)
+
+' ================= core =================
+entity "Users" as users {
+  PK(Id) : uuid
+  --
+  *FirstName : varchar
+  *LastName : varchar
+  *Email : varchar <<UK>>
+  *DateOfBirth : date
+  *PreferredLanguage : text
+  *Status : text
+  PurgeScheduledAtUtc : timestamptz
+  CashCheckReminderTime : time
+  *CreatedAtUtc : timestamptz
+}
+
+entity "AspNetUsers" as aspnet {
+  PK(Id) : uuid
+  --
+  <i>Identity auth tables</i>
+  <i>(see erd-identity)</i>
+}
+
+entity "Accounts" as accounts {
+  PK(Id) : uuid
+  --
+  *FK(UserId) : uuid
+  *Name : varchar
+  *Type : text
+  *Institution : text
+  Last4Digits : varchar(4)
+  *Balance : money
+  *IsArchived : boolean
+  CreditLimit : money
+  StatementDay : int
+  PaymentDueDay : int
+  InterestRateApr : numeric
+  MinPaymentPercent : numeric
+  LateFee : money
+}
+
+entity "Categories" as categories {
+  PK(Id) : uuid
+  --
+  *FK(UserId) : uuid
+  FK(ParentCategoryId) : uuid
+  Key : varchar
+  *NameEn : varchar
+  *NameAr : varchar
+  *Icon : varchar
+  *Color : varchar(7)
+  *Kind : text
+  *IsSystem : boolean
+  *IsArchived : boolean
+}
+
+entity "Transactions" as transactions {
+  PK(Id) : uuid
+  --
+  *FK(UserId) : uuid
+  *FK(AccountId) : uuid
+  *FK(CategoryId) : uuid
+  FK(LocationId) : uuid
+  FK(SubscriptionId) : uuid
+  FK(BillId) : uuid
+  FK(InstallmentPlanId) : uuid
+  FK(ReceiptId) : uuid
+  FK(ImportBatchId) : uuid
+  *Type : text
+  *Amount : money
+  Vendor : varchar
+  Note : varchar
+  *OccurredAtUtc : timestamptz
+  *Source : text
+  *CategorySource : text
+  SourceHash : varchar <<UK>>
+  TransferPairId : uuid
+  *IsPendingReceipt : boolean
+  *IsDeleted : boolean
+  DeletedAtUtc : timestamptz
+}
+
+entity "Locations" as locations {
+  PK(Id) : uuid
+  --
+  *Latitude : numeric(9,6)
+  *Longitude : numeric(9,6)
+  Address : varchar
+}
+
+' ================= household (F1) =================
+entity "Households" as households {
+  PK(Id) : uuid
+  --
+  *FK(OwnerId) : uuid
+  *Name : varchar
+  *SharePrimaryWithPartner : boolean
+  *CreatedAtUtc : timestamptz
+}
+
+entity "HouseholdMembers" as members {
+  PK(Id) : uuid
+  --
+  *FK(HouseholdId) : uuid
+  *FK(UserId) : uuid <<UK>>
+  *Role : text
+  *JoinedAtUtc : timestamptz
+  AllowanceAmount : money
+  AllowanceFrequency : text
+  SpendLimit : money
+}
+
+entity "Invitations" as invitations {
+  PK(Id) : uuid
+  --
+  *FK(HouseholdId) : uuid
+  *Code : char(6) <<UK>>
+  *Role : text
+  InvitedEmail : varchar
+  *ExpiresAtUtc : timestamptz
+  *Status : text
+  FK(AcceptedByUserId) : uuid
+}
+
+' ================= capture (F2) =================
+entity "Receipts" as receipts {
+  PK(Id) : uuid
+  --
+  *FK(UserId) : uuid
+  *ImageKey : varchar
+  Merchant : varchar
+  Total : money
+  *ScannedAtUtc : timestamptz
+  *IsDeleted : boolean
+  DeletedAtUtc : timestamptz
+}
+
+entity "ReceiptItems" as items {
+  PK(Id) : uuid
+  --
+  *FK(ReceiptId) : uuid
+  *Name : varchar
+  *Quantity : numeric(18,4)
+  *LineTotal : money
+  FK(CategoryId) : uuid
+  *CategorySource : text
+}
+
+entity "VendorRules" as rules {
+  PK(Id) : uuid
+  --
+  FK(UserId) : uuid
+  *Pattern : varchar
+  FK(CategoryId) : uuid
+  DefaultCategoryKey : varchar
+}
+
+entity "CashAudits" as audits {
+  PK(Id) : uuid
+  --
+  *FK(UserId) : uuid
+  *FK(AccountId) : uuid
+  *AuditDate : date
+  *ExpectedBalance : money
+  *CountedBalance : money
+  *Result : text
+  FK(AdjustmentTransactionId) : uuid
+  *CheckedAtUtc : timestamptz
+}
+
+entity "ImportBatches" as imports {
+  PK(Id) : uuid
+  --
+  *FK(UserId) : uuid
+  *FK(AccountId) : uuid
+  *FileName : varchar
+  *FileKind : text
+  *Status : text
+  *RowCount : int
+  *ImportedCount : int
+  *DuplicatesSkipped : int
+  *CreatedAtUtc : timestamptz
+}
+
+' ================= budgets, subscriptions, bills (F3, F5) =================
+entity "Budgets" as budgets {
+  PK(Id) : uuid
+  --
+  *FK(UserId) : uuid
+  *FK(CategoryId) : uuid <<UK>>
+  *Limit : money
+  *CycleStartDay : int
+  *WarnAtPercent : int
+  *RolloverMode : text
+  FK(RolloverCategoryId) : uuid
+  FK(RolloverGoalId) : uuid
+  *CarriedOver : money
+  FK(CreatedByUserId) : uuid
+}
+
+entity "TransactionShares" as shares {
+  PK(Id) : uuid
+  --
+  *FK(TransactionId) : uuid
+  *PersonName : varchar
+  *Amount : money
+  FK(SettledByTransactionId) : uuid
+}
+
+entity "Subscriptions" as subs {
+  PK(Id) : uuid
+  --
+  *FK(UserId) : uuid
+  FK(CategoryId) : uuid
+  FK(AccountId) : uuid
+  *Name : varchar
+  *Amount : money
+  *Cycle : text
+  *NextDueDate : date
+  *IsActive : boolean
+  *Source : text
+  *IsTrial : boolean
+  TrialEndsAt : date
+  CancelUrl : varchar
+  LastActivityAt : timestamptz
+  *IsDeleted : boolean
+  DeletedAtUtc : timestamptz
+}
+
+entity "SubscriptionPriceChanges" as pricechanges {
+  PK(Id) : uuid
+  --
+  *FK(SubscriptionId) : uuid
+  *OldAmount : money
+  *NewAmount : money
+  *DetectedAtUtc : timestamptz
+  *Accepted : boolean
+}
+
+entity "Bills" as bills {
+  PK(Id) : uuid
+  --
+  *FK(UserId) : uuid
+  FK(CategoryId) : uuid
+  FK(AccountId) : uuid
+  *Name : varchar
+  Provider : varchar
+  ProviderAccountNumber : varchar
+  *EstimatedAmount : money
+  *Cycle : text
+  *NextDueDate : date
+  *RemindDaysBefore : int
+  *IsActive : boolean
+  *IsDeleted : boolean
+  DeletedAtUtc : timestamptz
+}
+
+' ================= goals (F4) =================
+entity "SavingsGoals" as goals {
+  PK(Id) : uuid
+  --
+  *FK(UserId) : uuid
+  FK(LinkedAccountId) : uuid
+  *Name : varchar
+  *TargetAmount : money
+  *SavedAmount : money
+  *Mode : text
+  *Cadence : text
+  TargetDate : date
+  PeriodicContribution : money
+  *Status : text
+  *CreatedAtUtc : timestamptz
+  *IsDeleted : boolean
+  DeletedAtUtc : timestamptz
+}
+
+entity "GoalContributions" as contributions {
+  PK(Id) : uuid
+  --
+  *FK(GoalId) : uuid
+  FK(TransactionId) : uuid
+  *Kind : text
+  *Amount : money
+  Reason : varchar
+  *OccurredAtUtc : timestamptz
+  *IsDeleted : boolean
+  DeletedAtUtc : timestamptz
+}
+
+entity "GoalMilestones" as milestones {
+  PK(Id) : uuid
+  --
+  *FK(GoalId) : uuid
+  *Percent : int
+  *FirstReachedAtUtc : timestamptz
+  *Notified : boolean
+}
+
+' ================= notifications & flags (F5, F6) =================
+entity "Notifications" as notifications {
+  PK(Id) : uuid
+  --
+  *FK(UserId) : uuid
+  *Type : text
+  *Priority : text
+  *Title : varchar
+  *Body : text
+  TargetType : varchar
+  TargetId : uuid
+  *IsRead : boolean
+  PushedAtUtc : timestamptz
+  *CreatedAtUtc : timestamptz
+}
+
+entity "NotificationPreferences" as prefs {
+  PKFK(UserId) : uuid
+  --
+  QuietStart : time
+  QuietEnd : time
+  *DailyNonCriticalCap : int
+  *DefaultWarnPercent : int
+}
+
+entity "NotificationTypeSettings" as typesettings {
+  PK(Id) : uuid
+  --
+  *FK(UserId) : uuid
+  *Type : text
+  *Enabled : boolean
+}
+
+entity "TransactionFlags" as flags {
+  PK(Id) : uuid
+  --
+  *FK(TransactionId) : uuid
+  *Kind : text
+  *Reason : varchar
+  *Status : text
+  *CreatedAtUtc : timestamptz
+}
+
+' ================= card debts & installments =================
+entity "InstallmentPlans" as installments {
+  PK(Id) : uuid
+  --
+  *FK(UserId) : uuid
+  *FK(AccountId) : uuid
+  *Name : varchar
+  Merchant : varchar
+  *Principal : money
+  DownPayment : money
+  *Months : int
+  *MonthlyAmount : money
+  *AdminFee : money
+  *InterestRate : numeric
+  ExpectedRewards : money
+  *FirstDueDate : date
+  *PaidCount : int
+  *Status : text
+  *IsDeleted : boolean
+  DeletedAtUtc : timestamptz
+}
+
+entity "DebtPayoffPlans" as payoffplans {
+  PK(Id) : uuid
+  --
+  *FK(UserId) : uuid
+  *Strategy : text
+  *MonthlyBudget : money
+  *Status : text
+  *CreatedAtUtc : timestamptz
+}
+
+entity "DebtPayoffSteps" as payoffsteps {
+  PK(Id) : uuid
+  --
+  *FK(PlanId) : uuid
+  FK(AccountId) : uuid
+  FK(InstallmentPlanId) : uuid
+  *Rank : int
+  *SuggestedAmount : money
+  *DueDate : date
+  *Reason : varchar
+}
+
+' ================= AI suite =================
+entity "AiConversations" as aiconvs {
+  PK(Id) : uuid
+  --
+  *FK(UserId) : uuid
+  Title : varchar
+  *CreatedAtUtc : timestamptz
+}
+
+entity "AiMessages" as aimsgs {
+  PK(Id) : uuid
+  --
+  *FK(ConversationId) : uuid
+  *Role : text
+  *Content : text
+  AgentName : varchar
+  *CreatedAtUtc : timestamptz
+}
+
+entity "AiActionCards" as aicards {
+  PK(Id) : uuid
+  --
+  *FK(UserId) : uuid
+  FK(MessageId) : uuid
+  *Kind : text
+  *Title : varchar
+  *Explanation : text
+  *PayloadJson : jsonb
+  *Status : text
+  *CreatedAtUtc : timestamptz
+  DecidedAtUtc : timestamptz
+}
+
+entity "AiReportSummaries" as aisummaries {
+  PK(Id) : uuid
+  --
+  *FK(UserId) : uuid
+  *PeriodStart : date
+  *PeriodEnd : date
+  *Language : text
+  *Text : text
+  *CreatedAtUtc : timestamptz
+}
+
+' ================= relationships =================
+aspnet ||.right.|| users : same Id
+
+users ||--o{ accounts : owns
+users ||--o{ categories : owns
+users ||--o{ transactions : records
+users ||--o| members : belongs to
+users ||--o{ households : owns
+households ||--|{ members : has
+households ||--o{ invitations : issues
+
+accounts ||--o{ transactions : holds
+categories ||--o{ transactions : classifies
+categories |o--o{ categories : parent of
+locations |o--o{ transactions : tags
+
+users ||--o{ receipts : scans
+receipts |o--o{ transactions : split into
+receipts ||--|{ items : lists
+categories |o--o{ items : classifies
+users |o--o{ rules : learns
+categories |o--o{ rules : targets
+accounts ||--o{ audits : checked by
+imports |o--o{ transactions : created
+accounts ||--o{ imports : into
+
+categories ||--o| budgets : limited by
+users ||--o{ budgets : sets
+transactions ||--o{ shares : shared as
+users ||--o{ subs : tracks
+subs |o--o{ transactions : paid by
+subs ||--o{ pricechanges : history
+users ||--o{ bills : tracks
+bills |o--o{ transactions : paid by
+
+users ||--o{ goals : saves
+goals ||--o{ contributions : receives
+contributions }o--o| transactions : moves via
+goals ||--o{ milestones : reaches
+
+users ||--o{ notifications : receives
+users ||--o| prefs : configures
+users ||--o{ typesettings : configures
+transactions ||--o{ flags : flagged by
+
+users ||--o{ installments : tracks
+accounts ||--o{ installments : financed on
+installments |o--o{ transactions : paid by
+users ||--o{ payoffplans : receives
+payoffplans ||--|{ payoffsteps : ranks
+accounts |o--o{ payoffsteps : paid down by
+installments |o--o{ payoffsteps : paid down by
+
+users ||--o{ aiconvs : asks
+aiconvs ||--o{ aimsgs : contains
+users ||--o{ aicards : decides
+aimsgs |o--o{ aicards : proposes
+users ||--o{ aisummaries : reads
+
+legend bottom left
+  <b><u>Id</u></b> primary key    <i>Id</i> foreign key    <b><u><i>Id</i></u></b> primary + foreign key    <b>*</b> NOT NULL    <<UK>> unique
+  <b>money</b> = two columns: <i>_Amount</i> numeric(18,4) + <i>_Currency</i> char(3), default EGP. Enums are stored as text.
+  UK pairs: Budgets (UserId, CategoryId), Transactions (UserId, SourceHash), NotificationTypeSettings (UserId, Type), AiReportSummaries (UserId, PeriodStart).
+  Credit-card columns on Accounts are filled only when Type = CreditCard.
+  A scanned receipt is split into one transaction per item category. IsDeleted / DeletedAtUtc = soft delete.
+endlegend
+@enduml

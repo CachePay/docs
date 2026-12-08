@@ -1,0 +1,21 @@
+@startuml
+title Search & Filter Transactions (UC12) - Simple
+
+actor "User" as U
+participant "Mobile App" as App
+participant "Backend Server" as API
+database "Database" as DB
+
+U -> App : Open transaction list
+U -> App : Set date range, min / max amount, vendor keyword,\ncategory, payment method
+App -> API : Get transactions (filters)
+API -> DB : Query the user's own transactions matching all filters
+DB --> API : Matching transactions (newest first)
+alt One or more matches
+  API --> App : Transaction page
+  App --> U : Show filtered list
+else No matches
+  API --> App : Empty result
+  App --> U : Show empty state + "Reset filters"
+end
+@enduml

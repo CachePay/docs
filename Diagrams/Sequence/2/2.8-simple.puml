@@ -1,5 +1,5 @@
 @startuml
-title Log Expense by Voice Note (US 2.8) - Simple
+title Log Expense by Voice Note (UC15) - Simple
 
 actor "User" as U
 participant "Mobile App" as App

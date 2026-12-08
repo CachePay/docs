@@ -1,0 +1,110 @@
+@startuml class-diagram-4
+!include ../style.iuml
+hide empty members
+set separator none
+skinparam nodesep 30
+skinparam ranksep 35
+skinparam class {
+  BackgroundColor<<MVP>> #FFFFFF
+}
+title Class Diagram (Part 4: Card Debts and AI)
+
+class InstallmentPlan <<ISoftDeletable>> {
+  + Id : Guid
+  + UserId : Guid
+  + AccountId : Guid
+  + Name : string
+  + Merchant : string?
+  + Principal : Money
+  + DownPayment : Money?
+  + Months : int
+  + MonthlyAmount : Money
+  + AdminFee : Money
+  + InterestRate : decimal
+  + ExpectedRewards : Money?
+  + FirstDueDate : DateOnly
+  + PaidCount : int
+  + Status : InstallmentStatus
+  + IsDeleted : bool
+  + DeletedAtUtc : DateTime?
+  --
+  + TotalCost : Money {readOnly}
+  + NetBenefit : Money {readOnly}
+}
+class DebtPayoffPlan {
+  + Id : Guid
+  + UserId : Guid
+  + Strategy : PayoffStrategy
+  + MonthlyBudget : Money
+  + Status : DebtPlanStatus
+  + CreatedAtUtc : DateTime
+}
+class DebtPayoffStep {
+  + Id : Guid
+  + PlanId : Guid
+  + Rank : int
+  + AccountId : Guid?
+  + InstallmentPlanId : Guid?
+  + SuggestedAmount : Money
+  + DueDate : DateOnly
+  + Reason : string
+}
+class AiConversation {
+  + Id : Guid
+  + UserId : Guid
+  + Title : string?
+  + CreatedAtUtc : DateTime
+}
+class AiMessage {
+  + Id : Guid
+  + ConversationId : Guid
+  + Role : AiMessageRole
+  + Content : string
+  + AgentName : string?
+  + CreatedAtUtc : DateTime
+}
+class AiActionCard {
+  + Id : Guid
+  + UserId : Guid
+  + MessageId : Guid?
+  + Kind : ActionCardKind
+  + Title : string
+  + Explanation : string
+  + PayloadJson : string
+  + Status : ActionCardStatus
+  + CreatedAtUtc : DateTime
+  + DecidedAtUtc : DateTime?
+}
+class AiReportSummary {
+  + Id : Guid
+  + UserId : Guid
+  + PeriodStart : DateOnly
+  + PeriodEnd : DateOnly
+  + Language : Language
+  + Text : string
+  + CreatedAtUtc : DateTime
+}
+
+' classes detailed in another part (name only)
+class User <<MVP>>
+class Account <<MVP>>
+class Transaction <<MVP>>
+
+User "1" ----> "0..*" InstallmentPlan : tracks
+Account "1" --> "0..*" InstallmentPlan : financed on
+Transaction "0..*" --> "0..1" InstallmentPlan : pays
+User "1" ----> "0..*" DebtPayoffPlan : receives
+DebtPayoffPlan "1" *-- "1..*" DebtPayoffStep : ranks
+DebtPayoffStep "0..*" --> "0..1" Account : pays down
+DebtPayoffStep "0..*" --> "0..1" InstallmentPlan : pays down
+User "1" ----> "0..*" AiConversation : asks
+AiConversation "1" *-- "0..*" AiMessage : contains
+User "1" ----> "0..*" AiActionCard : decides
+AiActionCard "0..*" --> "0..1" AiMessage : proposed in
+User "1" ----> "0..*" AiReportSummary : reads
+
+legend bottom left
+  <b><<MVP>></b> (white) = used by the first release.  Name-only boxes are detailed in another part.
+  <b>--></b> association    <b>*--</b> composition    <<ISoftDeletable>> = soft delete (IsDeleted, DeletedAtUtc)
+endlegend
+@enduml

@@ -1,0 +1,28 @@
+@startuml
+left to right direction
+skinparam usecase {
+  BackgroundColor #E6E6E6
+  BackgroundColor<<MVP>> #FFFFFF
+  BorderThickness<<MVP>> 2
+}
+
+actor "User" as U
+
+rectangle "M4 Categories & Budgets" {
+  usecase "UC40 Manage\nCategories" as UC40 <<MVP>>
+  usecase "UC17 Set Up Salary-Cycle\nBudget" as UC17 <<MVP>>
+  usecase "UC22 Split Bill with\nFriends / Family" as UC22
+  usecase "UC23 Set Up Budget\nRollover Rules" as UC23
+}
+
+U --> UC40
+U --> UC17
+U --> UC22
+UC17 ..> UC40 : <<include>>
+UC23 ..> UC17 : <<extend>>
+
+legend bottom right
+  <b>«MVP»</b> white, thick border = first release
+  grey = second phase
+endlegend
+@enduml

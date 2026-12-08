@@ -1,5 +1,5 @@
 @startuml
-title Automated Subscription Detection (US 3.3) - Simple
+title Detect Subscriptions Automatically (UC18) - Simple
 
 actor "User" as U
 participant "Mobile App" as App

@@ -9,9 +9,10 @@ control "Budget Service" as BS
 control "Notification Service" as NS
 database "Database" as DB
 participant "File Storage" as FS <<External>>
+participant "AI Service (OCR)" as AI <<External>>
 
 U -> App : Tap "+" > Manual expense
-U -> App : Enter amount, date, category, payment method
+U -> App : Enter amount, date, category, vendor, account
 opt "Add receipt later" toggle is ON
   App -> App : receiptStatus = PENDING
 end
@@ -25,6 +26,7 @@ else Valid input
   activate TS
   TS -> DB : Insert transaction
   DB --> TS : transactionId
+  TS -> DB : Reduce the chosen account's balance
   TS -> BS : Expense added (category, amount)
   activate BS
   BS -> DB : Update spent amount for current salary cycle
@@ -49,7 +51,9 @@ App -> TS : POST /transactions/{id}/receipt (image)
 activate TS
 TS -> FS : Store image
 FS --> TS : Image URL
-TS -> DB : Save receipt URL, receiptStatus = ATTACHED
+TS -> AI : Read receipt (OCR)
+AI --> TS : Merchant, total, line items (or unreadable)
+TS -> DB : Save receipt (URL + OCR result), receiptStatus = ATTACHED
 TS --> App : 200 OK
 deactivate TS
 App --> U : Badge removed, receipt visible in details

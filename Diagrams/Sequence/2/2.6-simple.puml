@@ -1,28 +1,45 @@
 @startuml
-title Auto-Read Bank / Wallet SMS (US 2.6) - Simple
+title Auto-Read Bank / Wallet SMS (UC 14) - Simple
 
 participant "Bank / E-Wallet" as Bank <<External>>
 participant "Android System" as OS
 participant "Mobile App" as App
+participant "Device GPS" as GPS
 participant "Backend Server" as API
-participant "AI Categorization Agent" as AI
+participant "AI Service\n(Categorizer)" as AI
 database "Database" as DB
 
 Bank -> OS : Transaction SMS (Arabic / English)
 OS -> App : New SMS received
 App -> App : Is the sender a supported bank / wallet?
 alt Bank or wallet SMS
-  App -> App : Extract amount, merchant, date, card
-  App -> API : Send extracted transaction
-  API -> AI : Guess category for merchant
-  AI --> API : Category
-  API -> DB : Save transaction
-  opt SMS is an ATM withdrawal
-    API -> DB : Add the amount to Physical Cash Wallet
+  App -> App : Extract amount, type, date, vendor, last 4 digits
+  opt Location permission granted
+    App -> GPS : Get current location
+    GPS --> App : Coordinates
   end
-  API --> App : Transaction recorded
-  App --> App : Show notification "New expense recorded"
+  App -> API : Send extracted transaction (+ location)
+  API -> DB : Already recorded? (same SMS fingerprint)
+  alt Duplicate
+    API --> App : Ignored (already recorded)
+  else New transaction
+    API -> DB : Find the user's account (institution + last 4)
+    opt No matching account
+      API -> DB : Create account for this institution / card
+    end
+    API -> DB : Look up vendor rule (user rules, then default rules)
+    opt No rule matches
+      API -> AI : Suggest category for vendor
+      AI --> API : Category
+    end
+    API -> DB : Save transaction + location, update account balance
+    opt SMS is an ATM withdrawal
+      API -> DB : Add matching income to Cash Wallet, link both as one transfer
+    end
+    API --> App : Transaction recorded
+    App -> App : Show "New transaction recorded"\n(ATM: "Cash wallet credited with [amount]")
+  end
 else Not a bank SMS
-  App -> App : Ignore message
+  App -> App : Ignore message (never leaves the phone)
 end
 @enduml

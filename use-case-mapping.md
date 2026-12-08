@@ -38,7 +38,7 @@ Here is every valid use case in our system, grouped by feature:
 | Use Case # | Use Case Name | Actor | What does it do? | From Story | Type |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **UC 1** | **Register Primary Account** | Guest | A new user signs up with name, email, and password. | US 1.1 | Normal |
-| **UC 2** | **Invite Kid Sub-Account** | Primary User | Parent creates a 6-character invitation code to set up a child's account. | US 1.2 | Normal |
+| **UC 2** | **Invite Household Member** | Primary User | Creates a 6-character invitation code for a child or a partner to join the household. | US 1.2, US 1.3 | Normal |
 | **UC 3** | **Turn On Partner Sharing** | Primary & Partner | Allows a couple to see and share each other's expenses and budgets. | US 1.3 | Normal |
 | **UC 4** | **Detach Account from Family** | Sub-Account | A partner or teen leaves the household to become an independent account. | US 1.4 | Includes Login/2FA |
 | **UC 5** | **Reset / Recover Password** | Any User | User resets forgotten password via email/SMS OTP (parents can reset kid PIN). | US 1.5 | Normal |
@@ -58,7 +58,7 @@ Here is every valid use case in our system, grouped by feature:
 | **UC 13** | **Import Bank Statements** | User | Uploads an Excel, CSV, or PDF bank statement to import past transactions at once. | US 2.5 | Normal |
 | **UC 14** | **Auto-Read Bank/Wallet SMS** | Android System | When a bank SMS arrives, the app reads it automatically and records the expense. | US 2.6 | System Action |
 | **UC 15** | **Log Expense by Voice Note** | User + Voice AI | User speaks a short voice note (in Egyptian Arabic or English) to log expenses. | US 2.8 | Normal |
-| **UC 16** | **Scan & Split Receipt with Camera** | User + Camera | User snaps a photo of a receipt; OCR reads items so user can split them into categories. | US 2.9 | Normal |
+| **UC 16** | **Scan & Split Receipt** | User + Camera | User snaps a photo of a receipt; OCR reads items so user can split them into categories. | US 2.9 | Normal |
 
 ---
 
@@ -156,7 +156,7 @@ Here is every valid use case in our system, grouped by feature:
 If your supervisor asks for the list of Use Cases in your graduation project, here is the complete 37-item list:
 
 1. **UC 1:** Register Primary Account
-2. **UC 2:** Invite Kid Sub-Account
+2. **UC 2:** Invite Household Member
 3. **UC 3:** Turn On Partner Sharing
 4. **UC 4:** Detach Account from Family
 5. **UC 5:** Reset / Recover Password
@@ -170,7 +170,7 @@ If your supervisor asks for the list of Use Cases in your graduation project, he
 13. **UC 13:** Import Bank Statements
 14. **UC 14:** Auto-Read Bank/Wallet SMS
 15. **UC 15:** Log Expense by Voice Note
-16. **UC 16:** Scan & Split Receipt with Camera
+16. **UC 16:** Scan & Split Receipt
 17. **UC 17:** Set Up Salary-Cycle Budget
 18. **UC 18:** View & Manage Subscriptions
 19. **UC 19:** Review Subscription Price Hike *(Extends UC 18)*
@@ -192,3 +192,47 @@ If your supervisor asks for the list of Use Cases in your graduation project, he
 35. **UC 35:** Add & Track an Installment Plan
 36. **UC 36:** Calculate Rewards vs. Fees on Installments *(Extends UC 35)*
 37. **UC 37:** Get AI Debt Payoff Strategy
+
+---
+
+## 6. Use Cases Added for the First Release (MVP)
+
+These use cases were added while writing Chapter 3 (System Analysis). The thesis uses the names below; use the same names in Figma and in the code.
+
+| Use Case # | Use Case Name | Actor | Module | From Story |
+| :--- | :--- | :--- | :--- | :--- |
+| **UC 38** | **Log In** | Guest | M1 Account & Authentication | US 1.9 |
+| **UC 39** | **Verify Email (One-Time Code)** | Guest + Email Service | M1 Account & Authentication | US 1.8 |
+| **UC 40** | **Manage Categories** | User | M4 Categories & Budgets | US 3.10 |
+| **UC 41** | **Auto-Categorize Vendor** *(included in UC 14, UC 16)* | System + AI Service | M2 Transaction Capture | US 2.6, US 2.9 |
+| **UC 42** | **Capture Location Snapshot** *(included in UC 14)* | System + Device GPS | M2 Transaction Capture | US 2.10 |
+| **UC 43** | **Manage Accounts** | User | M3 Accounts & Transaction Ledger | US 2.11 |
+| **UC 44** | **Record Income or Transfer** | User | M2 Transaction Capture | US 2.12 |
+| **UC 45** | **Edit / Delete Transaction** | User | M3 Accounts & Transaction Ledger | US 2.13 |
+| **UC 46** | **Set Kid Allowance & Spending Limit** *(second phase)* | Primary User | M6 Household | US 1.10 |
+
+**Names in Chapter 3 that differ from the list above:**
+- UC 2 is called **Invite Household Member**, because the same invitation code is used for a child and for a partner.
+- UC 1 is called **Register Account** in the first release, because household admin roles come in the second phase.
+- UC 18 in the first release is a **manual** subscription list (US 3.11); automatic detection (US 3.3) comes in the second phase.
+- UC 41 and UC 42 are *included* use cases: they have no user goal of their own and run only inside UC 14 and UC 16. This matches section 4 above, which says background rules are not stand-alone use cases.
+
+---
+
+## 7. Modules (Chapter 3)
+
+Chapter 3 groups the use cases into 11 modules. M1-M5 form the first release (MVP); the rest come in the second phase.
+
+| Module | First release (MVP) | Second phase |
+| :--- | :--- | :--- |
+| M1 Account & Authentication | UC 1, UC 39, UC 38, UC 5 | UC 6; kid PIN reset in UC 5 |
+| M2 Transaction Capture | UC 8, UC 9, UC 44, UC 10, UC 11, UC 14, UC 16, UC 41, UC 42 | UC 15, UC 13 |
+| M3 Accounts & Transaction Ledger | UC 43, UC 12, UC 45 | - |
+| M4 Categories & Budgets | UC 40, UC 17 | UC 22, UC 23 |
+| M5 Subscriptions | UC 18 (manual list) | UC 18 (detection), UC 19, UC 20, UC 21 |
+| M6 Household | - | UC 2, UC 3, UC 46, UC 4, UC 7 |
+| M7 Savings Goals | - | UC 24, UC 25, UC 26, UC 27 |
+| M8 Notifications | - | UC 28, UC 29 |
+| M9 Reports & Analytics | - | UC 30, UC 31, UC 32 |
+| M10 AI Financial Advisor | - | UC 33, UC 34 |
+| M11 Card Debts & Installments | - | UC 35, UC 36, UC 37 |

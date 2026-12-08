@@ -1,0 +1,22 @@
+@startuml
+title View & Manage Subscriptions (UC18) - Simple
+
+actor "User" as U
+participant "Mobile App" as App
+participant "Backend Server" as API
+database "Database" as DB
+
+U -> App : Add subscription (name, amount, monthly / yearly, next due date)
+App -> API : Save subscription
+API -> DB : Insert subscription
+API --> App : Saved
+App --> U : Show list with monthly and yearly cost + next due date
+
+== Later: the subscription is paid ==
+U -> App : Tap "Mark as paid"
+App -> API : Mark subscription paid
+API -> DB : Insert expense transaction linked to the subscription
+API -> DB : Move next due date forward by one cycle
+API --> App : Updated subscription
+App --> U : Show new next due date
+@enduml

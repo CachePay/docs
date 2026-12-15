@@ -9,8 +9,16 @@ skinparam class {
 }
 title Class Diagram (Part 1: Core and Transaction Capture)
 
-class User <<MVP>> {
+abstract class BaseEntity {
   + Id : Guid
+}
+note right of BaseEntity
+  Superclass of every entity
+  except NotificationPreference
+  (its key is UserId)
+end note
+
+class User <<MVP>> {
   + FirstName : string
   + LastName : string
   + Email : string
@@ -22,7 +30,6 @@ class User <<MVP>> {
   + CreatedAtUtc : DateTime
 }
 class Account <<MVP>> {
-  + Id : Guid
   + UserId : Guid
   + Name : string
   + Type : AccountType
@@ -38,7 +45,6 @@ class Account <<MVP>> {
   + LateFee : Money?
 }
 class Category <<MVP>> {
-  + Id : Guid
   + UserId : Guid
   + ParentCategoryId : Guid?
   + Key : string?
@@ -51,7 +57,6 @@ class Category <<MVP>> {
   + IsArchived : bool
 }
 class Transaction <<ISoftDeletable>> <<MVP>> {
-  + Id : Guid
   + UserId : Guid
   + AccountId : Guid
   + CategoryId : Guid
@@ -75,13 +80,11 @@ class Transaction <<ISoftDeletable>> <<MVP>> {
   + DeletedAtUtc : DateTime?
 }
 class Location <<MVP>> {
-  + Id : Guid
   + Latitude : decimal
   + Longitude : decimal
   + Address : string?
 }
 class Receipt <<ISoftDeletable>> <<MVP>> {
-  + Id : Guid
   + UserId : Guid
   + ImageKey : string
   + Merchant : string?
@@ -91,7 +94,6 @@ class Receipt <<ISoftDeletable>> <<MVP>> {
   + DeletedAtUtc : DateTime?
 }
 class ReceiptItem <<MVP>> {
-  + Id : Guid
   + ReceiptId : Guid
   + Name : string
   + Quantity : decimal
@@ -100,14 +102,12 @@ class ReceiptItem <<MVP>> {
   + CategorySource : CategorySource
 }
 class VendorRule <<MVP>> {
-  + Id : Guid
   + UserId : Guid?
   + Pattern : string
   + CategoryId : Guid?
   + DefaultCategoryKey : string?
 }
 class CashAudit <<MVP>> {
-  + Id : Guid
   + UserId : Guid
   + AccountId : Guid
   + AuditDate : DateOnly
@@ -118,7 +118,6 @@ class CashAudit <<MVP>> {
   + CheckedAtUtc : DateTime
 }
 class ImportBatch {
-  + Id : Guid
   + UserId : Guid
   + AccountId : Guid
   + FileName : string
@@ -150,5 +149,6 @@ Transaction "0..*" --> "0..1" ImportBatch : created by
 legend bottom left
   <b><<MVP>></b> (white) = used by the first release.  Name-only boxes are detailed in another part.
   <b>--></b> association    <b>*--</b> composition    <<ISoftDeletable>> = soft delete (IsDeleted, DeletedAtUtc)
+  Every class except NotificationPreference inherits Id from BaseEntity (part 1); the arrows are omitted.
 endlegend
 @enduml

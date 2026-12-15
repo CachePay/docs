@@ -10,14 +10,12 @@ skinparam class {
 title Class Diagram (Part 3: Household, Notifications and Flags)
 
 class Household {
-  + Id : Guid
   + Name : string
   + OwnerId : Guid
   + SharePrimaryWithPartner : bool
   + CreatedAtUtc : DateTime
 }
 class HouseholdMember {
-  + Id : Guid
   + HouseholdId : Guid
   + UserId : Guid
   + Role : HouseholdRole
@@ -27,7 +25,6 @@ class HouseholdMember {
   + SpendLimit : Money?
 }
 class Invitation {
-  + Id : Guid
   + HouseholdId : Guid
   + Code : string
   + Role : HouseholdRole
@@ -37,7 +34,6 @@ class Invitation {
   + AcceptedByUserId : Guid?
 }
 class Notification {
-  + Id : Guid
   + UserId : Guid
   + Type : NotificationType
   + Priority : NotificationPriority
@@ -57,13 +53,11 @@ class NotificationPreference {
   + DefaultWarnPercent : int
 }
 class NotificationTypeSetting {
-  + Id : Guid
   + UserId : Guid
   + Type : NotificationType
   + Enabled : bool
 }
 class TransactionFlag {
-  + Id : Guid
   + TransactionId : Guid
   + Kind : FlagKind
   + Reason : string
@@ -87,5 +81,6 @@ Transaction "1" *-- "0..*" TransactionFlag : flagged by
 legend bottom left
   <b><<MVP>></b> (white) = used by the first release.  Name-only boxes are detailed in another part.
   <b>--></b> association    <b>*--</b> composition    <<ISoftDeletable>> = soft delete (IsDeleted, DeletedAtUtc)
+  Every class except NotificationPreference inherits Id from BaseEntity (part 1); the arrows are omitted.
 endlegend
 @enduml

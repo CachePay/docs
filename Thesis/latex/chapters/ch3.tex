@@ -981,7 +981,7 @@ In Figure~\ref{fig:seq-payoff}, the debt risk agent ranks the user's debts in tw
 \subsection{Class Diagram}
 \label{sec:class}
 
-The class diagram covers the complete system. Because it is too large to read on one page, it is shown in four parts. Each part shows its own classes in full; classes detailed in another part appear as name-only boxes. Classes used by the first release carry the \texttt{\guillemotleft MVP\guillemotright} stereotype and a white fill. Business rules live in the application services and validators rather than in the classes.
+The class diagram covers the complete system. Because it is too large to read on one page, it is shown in four parts. Each part shows its own classes in full; classes detailed in another part appear as name-only boxes. Classes used by the first release carry the \texttt{\guillemotleft MVP\guillemotright} stereotype and a white fill. Every entity except \texttt{NotificationPreference} inherits its identifier from the abstract class \texttt{BaseEntity}, shown in part~1; \texttt{NotificationPreference} is identified by its user instead, because each user has at most one. These inheritance arrows are omitted to keep the diagrams readable. Business rules live in the application services and validators rather than in the classes.
 
 \begin{figure}[!htbp]
 \centering
@@ -990,7 +990,7 @@ The class diagram covers the complete system. Because it is too large to read on
 \label{fig:class-1}
 \end{figure}
 
-Figure~\ref{fig:class-1} holds the classes the first release is built on. Every class belongs to a \texttt{User}. Each \texttt{Transaction} is held by one \texttt{Account}, classified by one \texttt{Category}, and may be tagged with a \texttt{Location}; the two sides of a transfer share one transfer identifier. A \texttt{Receipt} is split into one transaction per category, and its \texttt{ReceiptItem}s cannot exist without it (composition). A \texttt{VendorRule} points to the category it assigns, and a \texttt{CashAudit} records each daily cash check. \texttt{ImportBatch} records each bank statement import of the second phase.
+Figure~\ref{fig:class-1} holds the classes the first release is built on. Most entities belong to a \texttt{User}. Each \texttt{Transaction} is held by one \texttt{Account}, classified by one \texttt{Category}, and may be tagged with a \texttt{Location}; the two sides of a transfer share one transfer identifier. A \texttt{Receipt} is split into one transaction per category, and its \texttt{ReceiptItem}s cannot exist without it (composition). A \texttt{VendorRule} points to the category it assigns, and a \texttt{CashAudit} records each daily cash check. \texttt{ImportBatch} records each bank statement import of the second phase.
 
 \begin{figure}[!htbp]
 \centering

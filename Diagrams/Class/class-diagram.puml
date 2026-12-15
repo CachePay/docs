@@ -6,9 +6,19 @@ skinparam nodesep 25
 skinparam ranksep 55
 title Qersh - Class Diagram (Domain Entities)
 
+package "Qersh.Domain.Common" {
+  abstract class BaseEntity {
+    + Id : Guid
+  }
+  note right of BaseEntity
+    Superclass of every entity
+    except NotificationPreference
+    (its key is UserId)
+  end note
+}
+
 package "Qersh.Domain.Entities" {
   class Account {
-    + Id : Guid
     + UserId : Guid
     + Name : string
     + Type : AccountType
@@ -24,7 +34,6 @@ package "Qersh.Domain.Entities" {
     + LateFee : Money?
   }
   class AiActionCard {
-    + Id : Guid
     + UserId : Guid
     + MessageId : Guid?
     + Kind : ActionCardKind
@@ -36,13 +45,11 @@ package "Qersh.Domain.Entities" {
     + DecidedAtUtc : DateTime?
   }
   class AiConversation {
-    + Id : Guid
     + UserId : Guid
     + Title : string?
     + CreatedAtUtc : DateTime
   }
   class AiMessage {
-    + Id : Guid
     + ConversationId : Guid
     + Role : AiMessageRole
     + Content : string
@@ -50,7 +57,6 @@ package "Qersh.Domain.Entities" {
     + CreatedAtUtc : DateTime
   }
   class AiReportSummary {
-    + Id : Guid
     + UserId : Guid
     + PeriodStart : DateOnly
     + PeriodEnd : DateOnly
@@ -59,7 +65,6 @@ package "Qersh.Domain.Entities" {
     + CreatedAtUtc : DateTime
   }
   class Bill <<ISoftDeletable>> {
-    + Id : Guid
     + UserId : Guid
     + Name : string
     + Provider : string?
@@ -75,7 +80,6 @@ package "Qersh.Domain.Entities" {
     + DeletedAtUtc : DateTime?
   }
   class Budget {
-    + Id : Guid
     + UserId : Guid
     + CategoryId : Guid
     + Limit : Money
@@ -88,7 +92,6 @@ package "Qersh.Domain.Entities" {
     + CreatedByUserId : Guid?
   }
   class CashAudit {
-    + Id : Guid
     + UserId : Guid
     + AccountId : Guid
     + AuditDate : DateOnly
@@ -99,7 +102,6 @@ package "Qersh.Domain.Entities" {
     + CheckedAtUtc : DateTime
   }
   class Category {
-    + Id : Guid
     + UserId : Guid
     + ParentCategoryId : Guid?
     + Key : string?
@@ -112,7 +114,6 @@ package "Qersh.Domain.Entities" {
     + IsArchived : bool
   }
   class DebtPayoffPlan {
-    + Id : Guid
     + UserId : Guid
     + Strategy : PayoffStrategy
     + MonthlyBudget : Money
@@ -120,7 +121,6 @@ package "Qersh.Domain.Entities" {
     + CreatedAtUtc : DateTime
   }
   class DebtPayoffStep {
-    + Id : Guid
     + PlanId : Guid
     + Rank : int
     + AccountId : Guid?
@@ -130,7 +130,6 @@ package "Qersh.Domain.Entities" {
     + Reason : string
   }
   class GoalContribution <<ISoftDeletable>> {
-    + Id : Guid
     + GoalId : Guid
     + Kind : ContributionKind
     + Amount : Money
@@ -141,21 +140,18 @@ package "Qersh.Domain.Entities" {
     + DeletedAtUtc : DateTime?
   }
   class GoalMilestone {
-    + Id : Guid
     + GoalId : Guid
     + Percent : int
     + FirstReachedAtUtc : DateTime
     + Notified : bool
   }
   class Household {
-    + Id : Guid
     + Name : string
     + OwnerId : Guid
     + SharePrimaryWithPartner : bool
     + CreatedAtUtc : DateTime
   }
   class HouseholdMember {
-    + Id : Guid
     + HouseholdId : Guid
     + UserId : Guid
     + Role : HouseholdRole
@@ -165,7 +161,6 @@ package "Qersh.Domain.Entities" {
     + SpendLimit : Money?
   }
   class ImportBatch {
-    + Id : Guid
     + UserId : Guid
     + AccountId : Guid
     + FileName : string
@@ -177,7 +172,6 @@ package "Qersh.Domain.Entities" {
     + CreatedAtUtc : DateTime
   }
   class InstallmentPlan <<ISoftDeletable>> {
-    + Id : Guid
     + UserId : Guid
     + AccountId : Guid
     + Name : string
@@ -199,7 +193,6 @@ package "Qersh.Domain.Entities" {
     + NetBenefit : Money {readOnly}
   }
   class Invitation {
-    + Id : Guid
     + HouseholdId : Guid
     + Code : string
     + Role : HouseholdRole
@@ -209,13 +202,11 @@ package "Qersh.Domain.Entities" {
     + AcceptedByUserId : Guid?
   }
   class Location {
-    + Id : Guid
     + Latitude : decimal
     + Longitude : decimal
     + Address : string?
   }
   class Notification {
-    + Id : Guid
     + UserId : Guid
     + Type : NotificationType
     + Priority : NotificationPriority
@@ -235,13 +226,11 @@ package "Qersh.Domain.Entities" {
     + DefaultWarnPercent : int
   }
   class NotificationTypeSetting {
-    + Id : Guid
     + UserId : Guid
     + Type : NotificationType
     + Enabled : bool
   }
   class Receipt <<ISoftDeletable>> {
-    + Id : Guid
     + UserId : Guid
     + ImageKey : string
     + Merchant : string?
@@ -251,7 +240,6 @@ package "Qersh.Domain.Entities" {
     + DeletedAtUtc : DateTime?
   }
   class ReceiptItem {
-    + Id : Guid
     + ReceiptId : Guid
     + Name : string
     + Quantity : decimal
@@ -260,7 +248,6 @@ package "Qersh.Domain.Entities" {
     + CategorySource : CategorySource
   }
   class SavingsGoal <<ISoftDeletable>> {
-    + Id : Guid
     + UserId : Guid
     + Name : string
     + TargetAmount : Money
@@ -276,7 +263,6 @@ package "Qersh.Domain.Entities" {
     + DeletedAtUtc : DateTime?
   }
   class Subscription <<ISoftDeletable>> {
-    + Id : Guid
     + UserId : Guid
     + Name : string
     + Amount : Money
@@ -297,7 +283,6 @@ package "Qersh.Domain.Entities" {
     + YearlyCost : Money {readOnly}
   }
   class SubscriptionPriceChange {
-    + Id : Guid
     + SubscriptionId : Guid
     + OldAmount : Money
     + NewAmount : Money
@@ -305,7 +290,6 @@ package "Qersh.Domain.Entities" {
     + Accepted : bool
   }
   class Transaction <<ISoftDeletable>> {
-    + Id : Guid
     + UserId : Guid
     + AccountId : Guid
     + CategoryId : Guid
@@ -329,7 +313,6 @@ package "Qersh.Domain.Entities" {
     + DeletedAtUtc : DateTime?
   }
   class TransactionFlag {
-    + Id : Guid
     + TransactionId : Guid
     + Kind : FlagKind
     + Reason : string
@@ -337,14 +320,12 @@ package "Qersh.Domain.Entities" {
     + CreatedAtUtc : DateTime
   }
   class TransactionShare {
-    + Id : Guid
     + TransactionId : Guid
     + PersonName : string
     + Amount : Money
     + SettledByTransactionId : Guid?
   }
   class User {
-    + Id : Guid
     + FirstName : string
     + LastName : string
     + Email : string
@@ -356,7 +337,6 @@ package "Qersh.Domain.Entities" {
     + CreatedAtUtc : DateTime
   }
   class VendorRule {
-    + Id : Guid
     + UserId : Guid?
     + Pattern : string
     + CategoryId : Guid?
@@ -364,6 +344,9 @@ package "Qersh.Domain.Entities" {
   }
 }
 
+
+' layout only: keeps BaseEntity above User
+BaseEntity -[hidden]down- User
 
 ' ---- core ----
 User "1" --> "0..*" Account : owns
@@ -432,7 +415,8 @@ User "1" ----> "0..*" AiReportSummary : reads
 
 legend bottom left
   Anemic entities: business rules live in Application services and FluentValidation validators.
-  Every Id = Guid.CreateVersion7(). Money (exact decimal + currency) and the enumerations: see class-diagram-types.
+  Every class except NotificationPreference inherits Id (Guid.CreateVersion7()) from BaseEntity; the inheritance arrows are omitted for readability.
+  Money (exact decimal + currency) and the enumerations: see class-diagram-types.
   <b>--></b> association    <b>*--</b> composition (the part cannot exist without its whole)    <<ISoftDeletable>> = soft delete (IsDeleted, DeletedAtUtc)
   A scanned receipt is split into one Transaction per item category. Categories: vendor rule first, AI categorizer as fallback.
   Credit-card fields on Account are used only when Type = CreditCard. An AiActionCard changes data only after the user approves it.

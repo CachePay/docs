@@ -2,6 +2,7 @@
 
 The full diagram stays the single source of truth. Each part shows its own classes in full,
 the classes it connects to as name-only boxes, and every association between them.
+BaseEntity is drawn in part 1 only; the legend of every part states the inheritance.
 Classes used by the first release are marked with the <<MVP>> stereotype and a white fill.
 Run:  python split_class_diagram.py   then render the four .puml files with PlantUML.
 """
@@ -28,6 +29,8 @@ PARTS = [
      ["InstallmentPlan", "DebtPayoffPlan", "DebtPayoffStep", "AiConversation", "AiMessage",
       "AiActionCard", "AiReportSummary"]),
 ]
+
+base = re.search(r"^  abstract class BaseEntity \{\n.*?^  end note\n", src, re.S | re.M).group(0)
 
 # class blocks: "  class Name <<...>> {\n ... \n  }"
 blocks = {}
@@ -64,6 +67,9 @@ for idx, (num, title, own) in enumerate(PARTS):
            "set separator none", "skinparam nodesep 30", "skinparam ranksep 35",
            "skinparam class {", "  BackgroundColor<<MVP>> #FFFFFF", "}",
            f"title Class Diagram (Part {num}: {title})", ""]
+    if num == "1":
+        out += [line[2:] for line in base.rstrip("\n").split("\n")]
+        out.append("")
     for c in own:
         st, body = blocks[c]
         out.append(f"class {c} {stereo(c, st)} {{".replace("  ", " "))
@@ -81,6 +87,7 @@ for idx, (num, title, own) in enumerate(PARTS):
     out += ["", "legend bottom left",
             "  <b><<MVP>></b> (white) = used by the first release.  Name-only boxes are detailed in another part.",
             "  <b>--></b> association    <b>*--</b> composition    <<ISoftDeletable>> = soft delete (IsDeleted, DeletedAtUtc)",
+            "  Every class except NotificationPreference inherits Id from BaseEntity (part 1); the arrows are omitted.",
             "endlegend", "@enduml", ""]
     (HERE / f"class-diagram-{num}.puml").write_text("\n".join(out), encoding="utf8")
     print("wrote part", num, "own", len(own), "context", len(ctx))

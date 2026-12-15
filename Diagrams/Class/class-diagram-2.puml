@@ -10,7 +10,6 @@ skinparam class {
 title Class Diagram (Part 2: Budgets, Recurring Payments and Goals)
 
 class Budget <<MVP>> {
-  + Id : Guid
   + UserId : Guid
   + CategoryId : Guid
   + Limit : Money
@@ -23,7 +22,6 @@ class Budget <<MVP>> {
   + CreatedByUserId : Guid?
 }
 class Subscription <<ISoftDeletable>> <<MVP>> {
-  + Id : Guid
   + UserId : Guid
   + Name : string
   + Amount : Money
@@ -44,7 +42,6 @@ class Subscription <<ISoftDeletable>> <<MVP>> {
   + YearlyCost : Money {readOnly}
 }
 class SubscriptionPriceChange {
-  + Id : Guid
   + SubscriptionId : Guid
   + OldAmount : Money
   + NewAmount : Money
@@ -52,7 +49,6 @@ class SubscriptionPriceChange {
   + Accepted : bool
 }
 class Bill <<ISoftDeletable>> {
-  + Id : Guid
   + UserId : Guid
   + Name : string
   + Provider : string?
@@ -68,14 +64,12 @@ class Bill <<ISoftDeletable>> {
   + DeletedAtUtc : DateTime?
 }
 class TransactionShare {
-  + Id : Guid
   + TransactionId : Guid
   + PersonName : string
   + Amount : Money
   + SettledByTransactionId : Guid?
 }
 class SavingsGoal <<ISoftDeletable>> {
-  + Id : Guid
   + UserId : Guid
   + Name : string
   + TargetAmount : Money
@@ -91,7 +85,6 @@ class SavingsGoal <<ISoftDeletable>> {
   + DeletedAtUtc : DateTime?
 }
 class GoalContribution <<ISoftDeletable>> {
-  + Id : Guid
   + GoalId : Guid
   + Kind : ContributionKind
   + Amount : Money
@@ -102,7 +95,6 @@ class GoalContribution <<ISoftDeletable>> {
   + DeletedAtUtc : DateTime?
 }
 class GoalMilestone {
-  + Id : Guid
   + GoalId : Guid
   + Percent : int
   + FirstReachedAtUtc : DateTime
@@ -130,5 +122,6 @@ SavingsGoal "1" *-- "0..4" GoalMilestone : reaches
 legend bottom left
   <b><<MVP>></b> (white) = used by the first release.  Name-only boxes are detailed in another part.
   <b>--></b> association    <b>*--</b> composition    <<ISoftDeletable>> = soft delete (IsDeleted, DeletedAtUtc)
+  Every class except NotificationPreference inherits Id from BaseEntity (part 1); the arrows are omitted.
 endlegend
 @enduml

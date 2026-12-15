@@ -10,7 +10,6 @@ skinparam class {
 title Class Diagram (Part 4: Card Debts and AI)
 
 class InstallmentPlan <<ISoftDeletable>> {
-  + Id : Guid
   + UserId : Guid
   + AccountId : Guid
   + Name : string
@@ -32,7 +31,6 @@ class InstallmentPlan <<ISoftDeletable>> {
   + NetBenefit : Money {readOnly}
 }
 class DebtPayoffPlan {
-  + Id : Guid
   + UserId : Guid
   + Strategy : PayoffStrategy
   + MonthlyBudget : Money
@@ -40,7 +38,6 @@ class DebtPayoffPlan {
   + CreatedAtUtc : DateTime
 }
 class DebtPayoffStep {
-  + Id : Guid
   + PlanId : Guid
   + Rank : int
   + AccountId : Guid?
@@ -50,13 +47,11 @@ class DebtPayoffStep {
   + Reason : string
 }
 class AiConversation {
-  + Id : Guid
   + UserId : Guid
   + Title : string?
   + CreatedAtUtc : DateTime
 }
 class AiMessage {
-  + Id : Guid
   + ConversationId : Guid
   + Role : AiMessageRole
   + Content : string
@@ -64,7 +59,6 @@ class AiMessage {
   + CreatedAtUtc : DateTime
 }
 class AiActionCard {
-  + Id : Guid
   + UserId : Guid
   + MessageId : Guid?
   + Kind : ActionCardKind
@@ -76,7 +70,6 @@ class AiActionCard {
   + DecidedAtUtc : DateTime?
 }
 class AiReportSummary {
-  + Id : Guid
   + UserId : Guid
   + PeriodStart : DateOnly
   + PeriodEnd : DateOnly
@@ -106,5 +99,6 @@ User "1" ----> "0..*" AiReportSummary : reads
 legend bottom left
   <b><<MVP>></b> (white) = used by the first release.  Name-only boxes are detailed in another part.
   <b>--></b> association    <b>*--</b> composition    <<ISoftDeletable>> = soft delete (IsDeleted, DeletedAtUtc)
+  Every class except NotificationPreference inherits Id from BaseEntity (part 1); the arrows are omitted.
 endlegend
 @enduml
